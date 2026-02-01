@@ -1,95 +1,374 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>SFC Sponsor Dashboard</title>
-<style>
-body { font-family: 'Helvetica Neue', Arial, sans-serif; margin: 0; padding: 20px; background-color: #0b1220; color: #fff; }
-h1 { font-size: 32px; margin-bottom: 10px; }
-.summary { display: flex; flex-wrap: wrap; gap: 20px; margin-bottom: 20px; }
-.card { background-color: #101b33; border: 1px solid #223158; border-radius: 12px; padding: 16px; flex: 1 1 200px; }
-.card .title { font-size: 12px; opacity: 0.7; margin-bottom: 4px; }
-.card .value { font-size: 24px; font-weight: bold; }
-.table-container { margin-top: 20px; }
-table { width: 100%; border-collapse: collapse; }
-thead { background-color: #101b33; }
-th, td { padding: 8px 10px; border-bottom: 1px solid #223158; text-align: left; }
-thead th { font-size: 13px; }
-tr:nth-child(even) { background-color: #0f1930; }
-.footer { font-size: 12px; margin-top: 20px; opacity: 0.6; }
-.chart-container { margin-top: 30px; }
-</style>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SFC Sponsor Dashboard | 香港证监会保荐人名册</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
+
 <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
 <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+:root {
+  --bg0:#070B14;
+  --bg1:#0B1220;
+  --card:#0F1B33;
+  --card2:#0C1730;
+  --border:#223158;
+  --text:#EAF0FF;
+  --muted:rgba(234,240,255,.72);
+  --muted2:rgba(234,240,255,.55);
+  --accent:#8AB4FF;
+  --accent2:#9AE6B4;
+  --warn:#FBD38D;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body {
+  margin:0;
+  font-family: Inter, "Noto Sans SC", system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial, sans-serif;
+  background: radial-gradient(1200px 700px at 20% -10%, rgba(138,180,255,.22), transparent 60%),
+              radial-gradient(900px 600px at 90% 10%, rgba(154,230,180,.18), transparent 55%),
+              linear-gradient(180deg, var(--bg0), var(--bg1));
+  color: var(--text);
+}
+a{color:var(--accent); text-decoration:none}
+a:hover{text-decoration:underline}
+.container{max-width:1180px; margin:0 auto; padding:28px 18px 56px}
+.topbar{
+  position:sticky; top:0; z-index:50;
+  backdrop-filter: blur(10px);
+  background: rgba(7,11,20,.55);
+  border-bottom:1px solid rgba(34,49,88,.35);
+}
+.topbar-inner{max-width:1180px; margin:0 auto; padding:14px 18px; display:flex; align-items:center; gap:12px; justify-content:space-between}
+.brand{display:flex; flex-direction:column; gap:2px}
+.brand .h{font-size:16px; font-weight:700; letter-spacing:.2px}
+.brand .s{font-size:12px; color:var(--muted2)}
+.actions{display:flex; gap:10px; align-items:center}
+.btn{
+  border:1px solid rgba(34,49,88,.75);
+  background: rgba(15,27,51,.85);
+  color:var(--text);
+  padding:9px 12px;
+  border-radius:10px;
+  cursor:pointer;
+  font-size:13px;
+  font-weight:600;
+}
+.btn:hover{border-color:rgba(138,180,255,.75)}
+.btn-ghost{background:transparent}
+.pill{
+  font-size:12px; color:var(--muted);
+  border:1px solid rgba(34,49,88,.55);
+  background: rgba(15,27,51,.55);
+  padding:6px 10px; border-radius:999px;
+}
+.hero{padding:22px 0 10px}
+.h1{font-size:32px; line-height:1.15; margin:0 0 10px; letter-spacing:.2px}
+.sub{color:var(--muted); max-width:920px; line-height:1.6; margin:0}
+.grid{display:grid; gap:14px}
+@media (min-width: 860px) {
+  .grid-6{grid-template-columns:repeat(6, 1fr)}
+  .grid-2{grid-template-columns:1.2fr .8fr}
+  .span2{grid-column:span 2}
+}
+.card{
+  background: linear-gradient(180deg, rgba(15,27,51,.92), rgba(12,23,48,.92));
+  border:1px solid rgba(34,49,88,.65);
+  border-radius:16px;
+  padding:14px 14px;
+  box-shadow: 0 16px 60px rgba(0,0,0,.35);
+}
+.metric-title{font-size:12px; color:var(--muted2); margin-bottom:6px}
+.metric-value{font-size:24px; font-weight:800; letter-spacing:.2px}
+.metric-note{margin-top:6px; font-size:12px; color:var(--muted2); line-height:1.45}
+.section{margin-top:18px}
+.section h2{font-size:16px; margin:0 0 10px}
+.section p{margin:0; color:var(--muted); line-height:1.6}
+.kbd{font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  font-size:12px; color:var(--text);
+  border:1px solid rgba(34,49,88,.7);
+  background: rgba(15,27,51,.55);
+  padding:2px 6px;
+  border-radius:6px;
+}
+.canvas{padding:10px 10px 4px}
+.canvas canvas{width:100% !important; height:320px !important}
+.canvas h3{margin:8px 10px 6px; font-size:14px}
+.table-wrap{margin-top:10px}
+/* DataTables theme tweaks */
+.dataTables_wrapper{color:var(--text)}
+.dataTables_wrapper .dataTables_filter input,
+.dataTables_wrapper .dataTables_length select {
+  background: rgba(15,27,51,.75) !important;
+  color: var(--text) !important;
+  border: 1px solid rgba(34,49,88,.65) !important;
+  border-radius: 10px !important;
+  padding: 7px 10px !important;
+}
+.dataTables_wrapper .dataTables_paginate .paginate_button {
+  color: var(--text) !important;
+  border-radius: 10px !important;
+}
+table.dataTable tbody tr{background-color: transparent !important}
+table.dataTable tbody tr:nth-child(even){background-color: rgba(15,25,48,.55) !important}
+table.dataTable thead th{background-color: rgba(15,27,51,.92) !important; color:var(--text) !important; border-bottom:1px solid rgba(34,49,88,.65) !important}
+table.dataTable.no-footer{border-bottom:1px solid rgba(34,49,88,.65) !important}
+.badge{display:inline-flex; align-items:center; gap:8px}
+.dot{width:8px; height:8px; border-radius:999px; background:var(--accent2)}
+.footer{margin-top:18px; color:var(--muted2); font-size:12px; line-height:1.6}
+.hr{height:1px; background:rgba(34,49,88,.55); margin:14px 0}
+details{border:1px solid rgba(34,49,88,.55); border-radius:14px; padding:12px 12px; background: rgba(15,27,51,.45)}
+details summary{cursor:pointer; font-weight:700}
+small.muted{color:var(--muted2)}
+</style>
 </head>
+
 <body>
-<h1>SFC Sponsor Dashboard</h1>
-<div class="summary">
- <div class="card">
-   <div class="title">Total Sponsors</div>
-   <div class="value">120</div>
- </div>
- <div class="card">
-   <div class="title">Total Principals</div>
-   <div class="value">449</div>
- </div>
- <div class="card">
-   <div class="title">Avg Principals per Sponsor</div>
-   <div class="value">3.74</div>
- </div>
- <div class="card">
-   <div class="title">Median Principals per Sponsor</div>
-   <div class="value">3</div>
- </div>
- <div class="card">
-   <div class="title">Earliest Start Date</div>
-   <div class="value">2007-01-01</div>
- </div>
- <div class="card">
-   <div class="title">Latest Start Date</div>
-   <div class="value">2025-12-19</div>
- </div>
+<div class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <div class="h" id="brandTitle">SFC Sponsor Dashboard</div>
+      <div class="s" id="brandSub">Public register snapshot • interactive view</div>
+    </div>
+    <div class="actions">
+      <span class="pill badge"><span class="dot"></span><span id="pillText">Bilingual • 可切换语言</span></span>
+      <button class="btn btn-ghost" id="langBtn" title="Switch language / 切换语言">中文 / EN</button>
+      <button class="btn" id="downloadBtn" title="Download table as CSV / 下载 CSV">Download CSV</button>
+    </div>
+  </div>
 </div>
 
-<div class="chart-container">
-  <canvas id="yearChart"></canvas>
-</div>
-<div class="chart-container">
-  <canvas id="principalChart"></canvas>
-</div>
-<div class="chart-container">
-  <h3>Top Sponsors by Principal Count</h3>
-  <canvas id="topSponsorChart"></canvas>
+<div class="container">
+  <div class="hero">
+    <h1 class="h1" id="pageTitle">SFC Sponsor Register • Overview</h1>
+    <p class="sub" id="pageSub">
+      An easy-to-read snapshot of sponsors and responsible principals based on the SFC public register.
+    </p>
+  </div>
+
+  <div class="grid grid-6">
+    <div class="card span2">
+      <div class="metric-title" id="m1t">Total sponsors</div>
+      <div class="metric-value" id="m1v">120</div>
+      <div class="metric-note" id="m1n">Unique count by CE number (deduplicated).</div>
+    </div>
+    <div class="card span2">
+      <div class="metric-title" id="m2t">Total principals</div>
+      <div class="metric-value" id="m2v">449</div>
+      <div class="metric-note" id="m2n">Number of sponsor principals in the snapshot.</div>
+    </div>
+    <div class="card span2">
+      <div class="metric-title" id="m3t">Avg / median principals</div>
+      <div class="metric-value"><span id="m3v">3.74</span> <small class="muted">/ <span id="m4v">3</span></small></div>
+      <div class="metric-note" id="m3n">Per sponsor, based on principal headcount.</div>
+    </div>
+    <div class="card span2">
+      <div class="metric-title" id="m5t">Earliest start date</div>
+      <div class="metric-value" id="m5v">2007-01-01</div>
+      <div class="metric-note" id="m5n">First observed start date.</div>
+    </div>
+    <div class="card span2">
+      <div class="metric-title" id="m6t">Latest start date</div>
+      <div class="metric-value" id="m6v">2025-12-19</div>
+      <div class="metric-note" id="m6n">Most recent start date in this snapshot.</div>
+    </div>
+    <div class="card span2">
+      <div class="metric-title" id="m7t">How to use</div>
+      <div class="metric-note" id="m7n">
+        Use the search box <span class="kbd">Search</span> above the table; click column headers to sort.
+      </div>
+    </div>
+  </div>
+
+  <div class="section grid grid-2">
+    <div class="card">
+      <h2 id="secCharts">Charts</h2>
+      <p id="secChartsSub">Quick distribution views to help you understand the landscape at a glance.</p>
+      <div class="hr"></div>
+      <details open>
+        <summary id="methodTitle">Methodology / 方法说明</summary>
+        <div style="margin-top:10px" id="methodBody">
+          <p style="margin:0 0 8px; color:var(--muted)">
+            <b>Counting rule:</b> “Total sponsors” is deduplicated by CE number. “Total principals” counts each listed principal entry in the snapshot.
+          </p>
+          <p style="margin:0; color:var(--muted)">
+            <b>Source:</b> SFC Public Register (search by Business Activity). This page presents a snapshot for convenience only.
+          </p>
+        </div>
+      </details>
+    </div>
+    <div class="card">
+      <h2 id="secNotes">Notes</h2>
+      <p id="secNotesSub">This is a static dashboard. If you update the underlying data, re-export the HTML to refresh charts and tables.</p>
+      <div class="hr"></div>
+      <p style="margin:0; color:var(--muted)">
+        Tip: you can share this page via GitHub Pages and send the link to anyone.
+      </p>
+    </div>
+  </div>
+
+  <div class="section grid" style="gap:14px">
+    <div class="card canvas">
+      <h3 id="c1">Sponsors by start year</h3>
+      <canvas id="yearChart"></canvas>
+    </div>
+    <div class="card canvas">
+      <h3 id="c2">Distribution: principals per sponsor</h3>
+      <canvas id="principalChart"></canvas>
+    </div>
+    <div class="card canvas">
+      <h3 id="c3">Top sponsors by principal count</h3>
+      <canvas id="topSponsorChart"></canvas>
+    </div>
+  </div>
+
+  <div class="section card table-wrap">
+    <h2 id="secTable">Detailed table</h2>
+    <p id="secTableSub">Search by sponsor name, CE number, principal name, or start date.</p>
+    <div class="hr"></div>
+    <table id="dataTable" class="display" style="width:100%">
+      <thead>
+        <tr>
+          <th id="th1">CE No</th>
+          <th id="th2">Sponsor name</th>
+          <th id="th3">Start date</th>
+          <th id="th4">Principal</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+    <div class="footer" id="footer">
+      Data extracted from SFC sponsor register snapshot. For reference only. Updated: 2026-02-01.
+    </div>
+  </div>
 </div>
 
-<div class="table-container">
- <table id="dataTable">
-   <thead>
-     <tr>
-       <th>CE No</th>
-       <th>Sponsor Name</th>
-       <th>Start Date</th>
-       <th>Principal</th>
-     </tr>
-   </thead>
-   <tbody>
-   </tbody>
- </table>
-</div>
-
-<div class="footer">Data extracted from SFC sponsor register snapshot. For reference only.
-</div>
 <script>
+/* ===== Data (generated from snapshot) ===== */
 const rowsData = [{"ce_no": "AWL249", "sponsor_name": "ABCI Capital Limited 農銀國際融資有限公司", "start_date": "2011-03-17", "principal": "CHAN Chung Hin"}, {"ce_no": "AWL249", "sponsor_name": "ABCI Capital Limited 農銀國際融資有限公司", "start_date": "2011-03-17", "principal": "CHENG Kin Man"}, {"ce_no": "AWL249", "sponsor_name": "ABCI Capital Limited 農銀國際融資有限公司", "start_date": "2011-03-17", "principal": "CHENG Yu Man"}, {"ce_no": "AWL249", "sponsor_name": "ABCI Capital Limited 農銀國際融資有限公司", "start_date": "2011-03-17", "principal": "LAI Shuk Ching"}, {"ce_no": "AWL249", "sponsor_name": "ABCI Capital Limited 農銀國際融資有限公司", "start_date": "2011-03-17", "principal": "MA Hok Ming"}, {"ce_no": "AWL249", "sponsor_name": "ABCI Capital Limited 農銀國際融資有限公司", "start_date": "2011-03-17", "principal": "WONG Lan, Marco"}, {"ce_no": "AWL249", "sponsor_name": "ABCI Capital Limited 農銀國際融資有限公司", "start_date": "2011-03-17", "principal": "WONG Siu On"}, {"ce_no": "BMY734", "sponsor_name": "Advent Corporate Finance Limited 宏智融資有限公司", "start_date": "2024-06-28", "principal": "MIU Ka Keung, Kevin"}, {"ce_no": "BMY734", "sponsor_name": "Advent Corporate Finance Limited 宏智融資有限公司", "start_date": "2024-06-28", "principal": "YAU Henry Hin Yat"}, {"ce_no": "BBJ828", "sponsor_name": "Akron Corporate Finance Limited 亞貝隆資本有限公司", "start_date": "2021-11-03", "principal": "YAU Deirdre"}, {"ce_no": "BBJ828", "sponsor_name": "Akron Corporate Finance Limited 亞貝隆資本有限公司", "start_date": "2021-11-03", "principal": "YAU Wai"}, {"ce_no": "BBN260", "sponsor_name": "Alliance Capital Partners Limited 同人融資有限公司", "start_date": "2014-01-24", "principal": "CHAN Ka Ming"}, {"ce_no": "BBN260", "sponsor_name": "Alliance Capital Partners Limited 同人融資有限公司", "start_date": "2014-01-24", "principal": "NG Sui Wa, Alyssa"}, {"ce_no": "BBN260", "sponsor_name": "Alliance Capital Partners Limited 同人融資有限公司", "start_date": "2014-01-24", "principal": "TSANG Hon Yee, David"}, {"ce_no": "BBN260", "sponsor_name": "Alliance Capital Partners Limited 同人融資有限公司", "start_date": "2014-01-24", "principal": "YAU Yin Tan"}, {"ce_no": "BBN260", "sponsor_name": "Alliance Capital Partners Limited 同人融資有限公司", "start_date": "2014-01-24", "principal": "YEW Yat On"}, {"ce_no": "ALW542", "sponsor_name": "Alpha Financial Group Limited 首盛資本集團有限公司", "start_date": "2019-10-02", "principal": "CHENG Chi Ming, Andrew"}, {"ce_no": "ALW542", "sponsor_name": "Alpha Financial Group Limited 首盛資本集團有限公司", "start_date": "2019-10-02", "principal": "HO Irene Man Yi"}, {"ce_no": "ALW542", "sponsor_name": "Alpha Financial Group Limited 首盛資本集團有限公司", "start_date": "2019-10-02", "principal": "LAM Frank Pun Yuen"}, {"ce_no": "AGH102", "sponsor_name": "Altus Capital Limited 浩德融資有限公司", "start_date": "2007-01-01", "principal": "CHANG Sean Pey"}, {"ce_no": "AGH102", "sponsor_name": "Altus Capital Limited 浩德融資有限公司", "start_date": "2007-01-01", "principal": "IP Tin Chee, Arnold"}, {"ce_no": "AGH102", "sponsor_name": "Altus Capital Limited 浩德融資有限公司", "start_date": "2007-01-01", "principal": "KHOO Wing Pui, Charlotte"}, {"ce_no": "AGH102", "sponsor_name": "Altus Capital Limited 浩德融資有限公司", "start_date": "2007-01-01", "principal": "LEUNG Churk Yin, Jeanny"}, {"ce_no": "AGH102", "sponsor_name": "Altus Capital Limited 浩德融資有限公司", "start_date": "2007-01-01", "principal": "NG Meng Hua"}, {"ce_no": "AFZ323", "sponsor_name": "Ample Capital Limited 豐盛融資有限公司", "start_date": "2007-01-01", "principal": "LI Hok Fung"}, {"ce_no": "AFZ323", "sponsor_name": "Ample Capital Limited 豐盛融資有限公司", "start_date": "2007-01-01", "principal": "LIU Fang"}, {"ce_no": "AFZ323", "sponsor_name": "Ample Capital Limited 豐盛融資有限公司", "start_date": "2007-01-01", "principal": "TAM Chi Lung"}, {"ce_no": "AFZ323", "sponsor_name": "Ample Capital Limited 豐盛融資有限公司", "start_date": "2007-01-01", "principal": "TANG Ho Wai, Howard"}, {"ce_no": "AAD350", "sponsor_name": "Anglo Chinese Corporate Finance, Limited 英高財務顧問有限公司", "start_date": "2007-01-01", "principal": "CLARK Stephen Edward"}, {"ce_no": "AAD350", "sponsor_name": "Anglo Chinese Corporate Finance, Limited 英高財務顧問有限公司", "start_date": "2007-01-01", "principal": "HOWE Christopher John"}, {"ce_no": "AZF630", "sponsor_name": "Asian Capital Limited 卓亞融資有限公司", "start_date": "2018-07-26", "principal": "CHAN Hok Leung"}, {"ce_no": "AZF630", "sponsor_name": "Asian Capital Limited 卓亞融資有限公司", "start_date": "2018-07-26", "principal": "NG Yee Wai"}, {"ce_no": "AZF630", "sponsor_name": "Asian Capital Limited 卓亞融資有限公司", "start_date": "2018-07-26", "principal": "YEUNG Kai Cheung, Patrick"}, {"ce_no": "BVL450", "sponsor_name": "Aurelius Corporate Finance Limited 旭倫企業融資有限公司", "start_date": "2025-07-04", "principal": "CHAN Chui Shan Cynthia"}, {"ce_no": "BVL450", "sponsor_name": "Aurelius Corporate Finance Limited 旭倫企業融資有限公司", "start_date": "2025-07-04", "principal": "LEUNG Kit Ming"}, {"ce_no": "BVL450", "sponsor_name": "Aurelius Corporate Finance Limited 旭倫企業融資有限公司", "start_date": "2025-07-04", "principal": "SHUM Wing Yip"}, {"ce_no": "BIO107", "sponsor_name": "Ballas Capital Limited 博思融資有限公司", "start_date": "2017-02-21", "principal": "CHENG Mun Wah, Heidi"}, {"ce_no": "BIO107", "sponsor_name": "Ballas Capital Limited 博思融資有限公司", "start_date": "2017-02-21", "principal": "LAU Chi Wah Alex"}, {"ce_no": "BIO107", "sponsor_name": "Ballas Capital Limited 博思融資有限公司", "start_date": "2017-02-21", "principal": "LEUNG Wai Ying"}, {"ce_no": "BIO107", "sponsor_name": "Ballas Capital Limited 博思融資有限公司", "start_date": "2017-02-21", "principal": "TSE Yuen Cheung"}, {"ce_no": "AAF669", "sponsor_name": "BNP Paribas Securities (Asia) Limited 法國巴黎證券(亞洲)有限公司", "start_date": "2013-03-28", "principal": "LEE Sung Kan"}, {"ce_no": "AAF669", "sponsor_name": "BNP Paribas Securities (Asia) Limited 法國巴黎證券(亞洲)有限公司", "start_date": "2013-03-28", "principal": "WONG Kin Chung"}, {"ce_no": "AET863", "sponsor_name": "BOCI Asia Limited 中銀國際亞洲有限公司", "start_date": "2007-01-01", "principal": "CHAN Ka Hung"}, {"ce_no": "AET863", "sponsor_name": "BOCI Asia Limited 中銀國際亞洲有限公司", "start_date": "2007-01-01", "principal": "NG Warren Brian Ka Hei"}, {"ce_no": "AET863", "sponsor_name": "BOCI Asia Limited 中銀國際亞洲有限公司", "start_date": "2007-01-01", "principal": "SIT Ho Chi"}, {"ce_no": "AET863", "sponsor_name": "BOCI Asia Limited 中銀國際亞洲有限公司", "start_date": "2007-01-01", "principal": "WU Ziwei"}, {"ce_no": "API271", "sponsor_name": "BOCOM International (Asia) Limited 交銀國際(亞洲)有限公司", "start_date": "2007-09-21", "principal": "WONG Chi Fung"}, {"ce_no": "API271", "sponsor_name": "BOCOM International (Asia) Limited 交銀國際(亞洲)有限公司", "start_date": "2007-09-21", "principal": "WONG Ka Lok"}, {"ce_no": "BNO823", "sponsor_name": "Caitong International Capital Co., Limited 財通國際融資有限公司", "start_date": "2018-12-06", "principal": "IP Angel Kwok Yen"}, {"ce_no": "BNO823", "sponsor_name": "Caitong International Capital Co., Limited 財通國際融資有限公司", "start_date": "2018-12-06", "principal": "TANG Wing Chung"}, {"ce_no": "BPI631", "sponsor_name": "Capital 9 Limited 第九資本有限公司", "start_date": "2020-11-12", "principal": "CHAN Man Yee"}, {"ce_no": "BPI631", "sponsor_name": "Capital 9 Limited 第九資本有限公司", "start_date": "2020-11-12", "principal": "CHU Tat Hoi"}, {"ce_no": "AJO225", "sponsor_name": "CCB International Capital Limited 建銀國際金融有限公司", "start_date": "2007-01-01", "principal": "CHAN Calvin Christopher"}, {"ce_no": "AJO225", "sponsor_name": "CCB International Capital Limited 建銀國際金融有限公司", "start_date": "2007-01-01", "principal": "LAU Pui Man, Kenneth"}, {"ce_no": "AJO225", "sponsor_name": "CCB International Capital Limited 建銀國際金融有限公司", "start_date": "2007-01-01", "principal": "LIU Kai Kin"}, {"ce_no": "AJO225", "sponsor_name": "CCB International Capital Limited 建銀國際金融有限公司", "start_date": "2007-01-01", "principal": "PAN Lirong"}, {"ce_no": "AJO225", "sponsor_name": "CCB International Capital Limited 建銀國際金融有限公司", "start_date": "2007-01-01", "principal": "WAI To Chung, Andy"}, {"ce_no": "AJO225", "sponsor_name": "CCB International Capital Limited 建銀國際金融有限公司", "start_date": "2007-01-01", "principal": "WANG Lan"}, {"ce_no": "AJO225", "sponsor_name": "CCB International Capital Limited 建銀國際金融有限公司", "start_date": "2007-01-01", "principal": "YUNG Kin"}, {"ce_no": "BGH296", "sponsor_name": "CEB International Capital Corporation Limited 光銀國際資本有限公司", "start_date": "2015-12-22", "principal": "PANG Chi Wing, Victor"}, {"ce_no": "BGH296", "sponsor_name": "CEB International Capital Corporation Limited 光銀國際資本有限公司", "start_date": "2015-12-22", "principal": "YAM Chak Sun"}, {"ce_no": "ABC734", "sponsor_name": "Central China International Capital Limited 中州國際融資有限公司", "start_date": "2007-07-13", "principal": "CHAN Wai Hung"}, {"ce_no": "ABC734", "sponsor_name": "Central China International Capital Limited 中州國際融資有限公司", "start_date": "2007-07-13", "principal": "WONG Cheuk Ling, Elain"}, {"ce_no": "AZG536", "sponsor_name": "Changjiang Corporate Finance (HK) Limited 長江證券融資(香港)有限公司", "start_date": "2012-06-29", "principal": "TANG Sze Ning Erica"}, {"ce_no": "AZG536", "sponsor_name": "Changjiang Corporate Finance (HK) Limited 長江證券融資(香港)有限公司", "start_date": "2012-06-29", "principal": "WONG Chor Ming"}, {"ce_no": "ACE409", "sponsor_name": "China Everbright Capital Limited 中國光大融資有限公司", "start_date": "2007-06-20", "principal": "CHENG Tak Him, Terence"}, {"ce_no": "ACE409", "sponsor_name": "China Everbright Capital Limited 中國光大融資有限公司", "start_date": "2007-06-20", "principal": "WU Po Sing"}, {"ce_no": "AXM459", "sponsor_name": "China Galaxy International Securities (Hong Kong) Co., Limited 中國銀河國際證券(香港)有限公司", "start_date": "2012-09-24", "principal": "CHIU Pat Ngao, Steven"}, {"ce_no": "AXM459", "sponsor_name": "China Galaxy International Securities (Hong Kong) Co., Limited 中國銀河國際證券(香港)有限公司", "start_date": "2012-09-24", "principal": "YANG Shuo"}, {"ce_no": "AXM459", "sponsor_name": "China Galaxy International Securities (Hong Kong) Co., Limited 中國銀河國際證券(香港)有限公司", "start_date": "2012-09-24", "principal": "YANG Sulan"}, {"ce_no": "BTU140", "sponsor_name": "China Harbour International Capital Limited 中灣國際融資有限公司", "start_date": "2025-06-05", "principal": "CHEUNG Chung Wai, Billy"}, {"ce_no": "BTU140", "sponsor_name": "China Harbour International Capital Limited 中灣國際融資有限公司", "start_date": "2025-06-05", "principal": "YAN Man Sing, Frankie"}, {"ce_no": "BAK956", "sponsor_name": "China Industrial Securities International Capital Limited 興證國際融資有限公司", "start_date": "2013-05-21", "principal": "CHAN Ka Yee"}, {"ce_no": "BAK956", "sponsor_name": "China Industrial Securities International Capital Limited 興證國際融資有限公司", "start_date": "2013-05-21", "principal": "HUANG Yan"}, {"ce_no": "AEN894", "sponsor_name": "China International Capital Corporation Hong Kong Securities Limited 中國國際金融香港證券有限公司", "start_date": "2008-08-20", "principal": "CHAN Wing Hing Barry"}, {"ce_no": "AEN894", "sponsor_name": "China International Capital Corporation Hong Kong Securities Limited 中國國際金融香港證券有限公司", "start_date": "2008-08-20", "principal": "CHEN Wan"}, {"ce_no": "AEN894", "sponsor_name": "China International Capital Corporation Hong Kong Securities Limited 中國國際金融香港證券有限公司", "start_date": "2008-08-20", "principal": "CHEN Yali"}, {"ce_no": "AEN894", "sponsor_name": "China International Capital Corporation Hong Kong Securities Limited 中國國際金融香港證券有限公司", "start_date": "2008-08-20", "principal": "CHEN Yongren"}, {"ce_no": "AEN894", "sponsor_name": "China International Capital Corporation Hong Kong Securities Limited 中國國際金融香港證券有限公司", "start_date": "2008-08-20", "principal": "CHING David"}, {"ce_no": "AEN894", "sponsor_name": "China International Capital Corporation Hong Kong Securities Limited 中國國際金融香港證券有限公司", "start_date": "2008-08-20", "principal": "DING Chen"}, {"ce_no": "AEN894", "sponsor_name": "China International Capital Corporation Hong Kong Securities Limited 中國國際金融香港證券有限公司", "start_date": "2008-08-20", "principal": "GONG Shu"}, {"ce_no": "AEN894", "sponsor_name": "China International Capital Corporation Hong Kong Securities Limited 中國國際金融香港證券有限公司", "start_date": "2008-08-20", "principal": "LEUNG Sui Pan"}, {"ce_no": "AEN894", "sponsor_name": "China International Capital Corporation Hong Kong Securities Limited 中國國際金融香港證券有限公司", "start_date": "2008-08-20", "principal": "LIANG Jin"}, {"ce_no": "AEN894", "sponsor_name": "China International Capital Corporation Hong Kong Securities Limited 中國國際金融香港證券有限公司", "start_date": "2008-08-20", "principal": "LIU Jiangyue"}, {"ce_no": "AEN894", "sponsor_name": "China International Capital Corporation Hong Kong Securities Limited 中國國際金融香港證券有限公司", "start_date": "2008-08-20", "principal": "LOU Xinyu"}, {"ce_no": "AEN894", "sponsor_name": "China International Capital Corporation Hong Kong Securities Limited 中國國際金融香港證券有限公司", "start_date": "2008-08-20", "principal": "REN Mengqi"}, {"ce_no": "AEN894", "sponsor_name": "China International Capital Corporation Hong Kong Securities Limited 中國國際金融香港證券有限公司", "start_date": "2008-08-20", "principal": "SIN Tak Keung"}, {"ce_no": "AEN894", "sponsor_name": "China International Capital Corporation Hong Kong Securities Limited 中國國際金融香港證券有限公司", "start_date": "2008-08-20", "principal": "TSANG Chi Chung"}, {"ce_no": "AEN894", "sponsor_name": "China International Capital Corporation Hong Kong Securities Limited 中國國際金融香港證券有限公司", "start_date": "2008-08-20", "principal": "WANG Meng"}, {"ce_no": "AEN894", "sponsor_name": "China International Capital Corporation Hong Kong Securities Limited 中國國際金融香港證券有限公司", "start_date": "2008-08-20", "principal": "XU Jia"}, {"ce_no": "AEN894", "sponsor_name": "China International Capital Corporation Hong Kong Securities Limited 中國國際金融香港證券有限公司", "start_date": "2008-08-20", "principal": "ZHANG Hongyi"}, {"ce_no": "AEN894", "sponsor_name": "China International Capital Corporation Hong Kong Securities Limited 中國國際金融香港證券有限公司", "start_date": "2008-08-20", "principal": "ZHAO Jie"}, {"ce_no": "AEN894", "sponsor_name": "China International Capital Corporation Hong Kong Securities Limited 中國國際金融香港證券有限公司", "start_date": "2008-08-20", "principal": "ZHONG Li"}, {"ce_no": "AAI650", "sponsor_name": "China Merchants Securities (HK) Co., Limited 招商證券(香港)有限公司", "start_date": "2007-02-28", "principal": "FAN Jingyi"}, {"ce_no": "AAI650", "sponsor_name": "China Merchants Securities (HK) Co., Limited 招商證券(香港)有限公司", "start_date": "2007-02-28", "principal": "FONG Chung Bo"}, {"ce_no": "AAI650", "sponsor_name": "China Merchants Securities (HK) Co., Limited 招商證券(香港)有限公司", "start_date": "2007-02-28", "principal": "KONG Yuk Chuen"}, {"ce_no": "AAI650", "sponsor_name": "China Merchants Securities (HK) Co., Limited 招商證券(香港)有限公司", "start_date": "2007-02-28", "principal": "LAM Ching Lok Gary"}, {"ce_no": "AAI650", "sponsor_name": "China Merchants Securities (HK) Co., Limited 招商證券(香港)有限公司", "start_date": "2007-02-28", "principal": "SETO Ka Leung"}, {"ce_no": "AAI650", "sponsor_name": "China Merchants Securities (HK) Co., Limited 招商證券(香港)有限公司", "start_date": "2007-02-28", "principal": "XIONG Xinze"}, {"ce_no": "AAI650", "sponsor_name": "China Merchants Securities (HK) Co., Limited 招商證券(香港)有限公司", "start_date": "2007-02-28", "principal": "ZHAO Guangyuan"}, {"ce_no": "AZX839", "sponsor_name": "China Renaissance Securities (Hong Kong) Limited 華興證券(香港)有限公司", "start_date": "2018-06-20", "principal": "LEUNG Chi On"}, {"ce_no": "AZX839", "sponsor_name": "China Renaissance Securities (Hong Kong) Limited 華興證券(香港)有限公司", "start_date": "2018-06-20", "principal": "YEH Chien Tung"}, {"ce_no": "BAU112", "sponsor_name": "China Securities (International) Corporate Finance Company Limited 中信建投(國際)融資有限公司", "start_date": "2013-04-08", "principal": "AU Fung Lan"}, {"ce_no": "BAU112", "sponsor_name": "China Securities (International) Corporate Finance Company Limited 中信建投(國際)融資有限公司", "start_date": "2013-04-08", "principal": "CHEN Jing"}, {"ce_no": "BAU112", "sponsor_name": "China Securities (International) Corporate Finance Company Limited 中信建投(國際)融資有限公司", "start_date": "2013-04-08", "principal": "HUANG Ye"}, {"ce_no": "BAU112", "sponsor_name": "China Securities (International) Corporate Finance Company Limited 中信建投(國際)融資有限公司", "start_date": "2013-04-08", "principal": "LIN Qing"}, {"ce_no": "BAU112", "sponsor_name": "China Securities (International) Corporate Finance Company Limited 中信建投(國際)融資有限公司", "start_date": "2013-04-08", "principal": "YANG Yang"}, {"ce_no": "BHR763", "sponsor_name": "China Sunrise Capital Limited 華升資本有限公司", "start_date": "2019-04-15", "principal": "FONG Kam Hung"}, {"ce_no": "BHR763", "sponsor_name": "China Sunrise Capital Limited 華升資本有限公司", "start_date": "2019-04-15", "principal": "WONG Cheuk Him, Alvin"}, {"ce_no": "BJS147", "sponsor_name": "Chiyu International Capital Limited 集友國際資本有限公司", "start_date": "2024-04-23", "principal": "CHENG Arthur"}, {"ce_no": "BJS147", "sponsor_name": "Chiyu International Capital Limited 集友國際資本有限公司", "start_date": "2024-04-23", "principal": "MAN Chung Ho"}, {"ce_no": "AEE541", "sponsor_name": "Cinda International Capital Limited 信達國際融資有限公司", "start_date": "2007-01-01", "principal": "PUN Hung Ming"}, {"ce_no": "AEE541", "sponsor_name": "Cinda International Capital Limited 信達國際融資有限公司", "start_date": "2007-01-01", "principal": "SIU Mei Kee Maggie"}, {"ce_no": "AAK249", "sponsor_name": "CITIC Securities (Hong Kong) Limited 中信證券(香港)有限公司", "start_date": "2007-01-01", "principal": "CHAN Chi Chuen"}, {"ce_no": "AAK249", "sponsor_name": "CITIC Securities (Hong Kong) Limited 中信證券(香港)有限公司", "start_date": "2007-01-01", "principal": "CHENG Siu Kong, Conrad"}, {"ce_no": "AAK249", "sponsor_name": "CITIC Securities (Hong Kong) Limited 中信證券(香港)有限公司", "start_date": "2007-01-01", "principal": "FONG Hiu Fai"}, {"ce_no": "AAK249", "sponsor_name": "CITIC Securities (Hong Kong) Limited 中信證券(香港)有限公司", "start_date": "2007-01-01", "principal": "KU Lai Hung"}, {"ce_no": "AAK249", "sponsor_name": "CITIC Securities (Hong Kong) Limited 中信證券(香港)有限公司", "start_date": "2007-01-01", "principal": "KWOK Chun Yu"}, {"ce_no": "AAK249", "sponsor_name": "CITIC Securities (Hong Kong) Limited 中信證券(香港)有限公司", "start_date": "2007-01-01", "principal": "LAU Chi Kin, Vincent"}, {"ce_no": "AAK249", "sponsor_name": "CITIC Securities (Hong Kong) Limited 中信證券(香港)有限公司", "start_date": "2007-01-01", "principal": "LAU Kit Ling"}, {"ce_no": "AAK249", "sponsor_name": "CITIC Securities (Hong Kong) Limited 中信證券(香港)有限公司", "start_date": "2007-01-01", "principal": "LAW Chuk Nga"}, {"ce_no": "AAK249", "sponsor_name": "CITIC Securities (Hong Kong) Limited 中信證券(香港)有限公司", "start_date": "2007-01-01", "principal": "NA Mufu"}, {"ce_no": "AAK249", "sponsor_name": "CITIC Securities (Hong Kong) Limited 中信證券(香港)有限公司", "start_date": "2007-01-01", "principal": "NG Kai Him"}, {"ce_no": "AAK249", "sponsor_name": "CITIC Securities (Hong Kong) Limited 中信證券(香港)有限公司", "start_date": "2007-01-01", "principal": "NG Pak Lin"}, {"ce_no": "AAK249", "sponsor_name": "CITIC Securities (Hong Kong) Limited 中信證券(香港)有限公司", "start_date": "2007-01-01", "principal": "SONG Chunming"}, {"ce_no": "AAK249", "sponsor_name": "CITIC Securities (Hong Kong) Limited 中信證券(香港)有限公司", "start_date": "2007-01-01", "principal": "SZE Shun Fai"}, {"ce_no": "AAK249", "sponsor_name": "CITIC Securities (Hong Kong) Limited 中信證券(香港)有限公司", "start_date": "2007-01-01", "principal": "TONG Wai Tak, William"}, {"ce_no": "AAK249", "sponsor_name": "CITIC Securities (Hong Kong) Limited 中信證券(香港)有限公司", "start_date": "2007-01-01", "principal": "WANG Gan"}, {"ce_no": "AAK249", "sponsor_name": "CITIC Securities (Hong Kong) Limited 中信證券(香港)有限公司", "start_date": "2007-01-01", "principal": "WANG Yimin"}, {"ce_no": "AAK249", "sponsor_name": "CITIC Securities (Hong Kong) Limited 中信證券(香港)有限公司", "start_date": "2007-01-01", "principal": "WONG Sze Man"}, {"ce_no": "AAK249", "sponsor_name": "CITIC Securities (Hong Kong) Limited 中信證券(香港)有限公司", "start_date": "2007-01-01", "principal": "WU Sitao"}, {"ce_no": "AAK249", "sponsor_name": "CITIC Securities (Hong Kong) Limited 中信證券(香港)有限公司", "start_date": "2007-01-01", "principal": "YUEN Sze Wing, Esther"}, {"ce_no": "AAK249", "sponsor_name": "CITIC Securities (Hong Kong) Limited 中信證券(香港)有限公司", "start_date": "2007-01-01", "principal": "ZHAO Long"}, {"ce_no": "AAK249", "sponsor_name": "CITIC Securities (Hong Kong) Limited 中信證券(香港)有限公司", "start_date": "2007-01-01", "principal": "ZHOU Shufan"}, {"ce_no": "AAA137", "sponsor_name": "Citigroup Global Markets Asia Limited 花旗環球金融亞洲有限公司", "start_date": "2007-01-01", "principal": "CHEN Yuyuan"}, {"ce_no": "AAA137", "sponsor_name": "Citigroup Global Markets Asia Limited 花旗環球金融亞洲有限公司", "start_date": "2007-01-01", "principal": "IP Edwina Wing Lam"}, {"ce_no": "AAA137", "sponsor_name": "Citigroup Global Markets Asia Limited 花旗環球金融亞洲有限公司", "start_date": "2007-01-01", "principal": "LIU Xinyu"}, {"ce_no": "AAA137", "sponsor_name": "Citigroup Global Markets Asia Limited 花旗環球金融亞洲有限公司", "start_date": "2007-01-01", "principal": "SCHRANTZ Alexander"}, {"ce_no": "AAA137", "sponsor_name": "Citigroup Global Markets Asia Limited 花旗環球金融亞洲有限公司", "start_date": "2007-01-01", "principal": "SUN Weijun"}, {"ce_no": "AAA137", "sponsor_name": "Citigroup Global Markets Asia Limited 花旗環球金融亞洲有限公司", "start_date": "2007-01-01", "principal": "ZHOU Xiaotian"}, {"ce_no": "AVM940", "sponsor_name": "CMB International Capital Limited 招銀國際融資有限公司", "start_date": "2010-09-07", "principal": "CHEN Xiangyu"}, {"ce_no": "AVM940", "sponsor_name": "CMB International Capital Limited 招銀國際融資有限公司", "start_date": "2010-09-07", "principal": "CHEN Ying"}, {"ce_no": "AVM940", "sponsor_name": "CMB International Capital Limited 招銀國際融資有限公司", "start_date": "2010-09-07", "principal": "LAU Tat Wai"}, {"ce_no": "AVM940", "sponsor_name": "CMB International Capital Limited 招銀國際融資有限公司", "start_date": "2010-09-07", "principal": "LI Chen"}, {"ce_no": "AVM940", "sponsor_name": "CMB International Capital Limited 招銀國際融資有限公司", "start_date": "2010-09-07", "principal": "LONG Yanshu"}, {"ce_no": "AVM940", "sponsor_name": "CMB International Capital Limited 招銀國際融資有限公司", "start_date": "2010-09-07", "principal": "SHI Qian"}, {"ce_no": "AVM940", "sponsor_name": "CMB International Capital Limited 招銀國際融資有限公司", "start_date": "2010-09-07", "principal": "SIU Sin Wai, Selwyn"}, {"ce_no": "BIY679", "sponsor_name": "CMBC International Capital Limited 民銀資本有限公司", "start_date": "2017-09-28", "principal": "LO Kwong Shun, Wilson"}, {"ce_no": "BIY679", "sponsor_name": "CMBC International Capital Limited 民銀資本有限公司", "start_date": "2017-09-28", "principal": "MA Kwok Lung"}, {"ce_no": "BIY679", "sponsor_name": "CMBC International Capital Limited 民銀資本有限公司", "start_date": "2017-09-28", "principal": "MAK Ho Lim"}, {"ce_no": "AAB639", "sponsor_name": "Daiwa Capital Markets Hong Kong Limited 大和資本市場香港有限公司", "start_date": "2018-03-02", "principal": "MA Ching Yan"}, {"ce_no": "AAB639", "sponsor_name": "Daiwa Capital Markets Hong Kong Limited 大和資本市場香港有限公司", "start_date": "2018-03-02", "principal": "WONG Ka Man"}, {"ce_no": "BGC821", "sponsor_name": "Dakin Capital Limited 德健融資有限公司", "start_date": "2016-01-21", "principal": "LEE Hoi Yan"}, {"ce_no": "BGC821", "sponsor_name": "Dakin Capital Limited 德健融資有限公司", "start_date": "2016-01-21", "principal": "LI Shui Yan"}, {"ce_no": "BGC821", "sponsor_name": "Dakin Capital Limited 德健融資有限公司", "start_date": "2016-01-21", "principal": "TAM Kin Fong"}, {"ce_no": "AAE430", "sponsor_name": "DBS Asia Capital Limited 星展亞洲融資有限公司", "start_date": "2007-01-01", "principal": "CHEUNG Yan To"}, {"ce_no": "AAE430", "sponsor_name": "DBS Asia Capital Limited 星展亞洲融資有限公司", "start_date": "2007-01-01", "principal": "LIU Kam Yin"}, {"ce_no": "AAE430", "sponsor_name": "DBS Asia Capital Limited 星展亞洲融資有限公司", "start_date": "2007-01-01", "principal": "YU Koon Ying, Harry"}, {"ce_no": "AAJ984", "sponsor_name": "Deutsche Securities Asia Limited 德意志證券亞洲有限公司", "start_date": "2021-09-01", "principal": "CHANG Yick Wai Albert"}, {"ce_no": "AAJ984", "sponsor_name": "Deutsche Securities Asia Limited 德意志證券亞洲有限公司", "start_date": "2021-09-01", "principal": "CHUNG Ho Fai, Derek"}, {"ce_no": "AAJ984", "sponsor_name": "Deutsche Securities Asia Limited 德意志證券亞洲有限公司", "start_date": "2021-09-01", "principal": "JIANG Zhiwei"}, {"ce_no": "AAJ984", "sponsor_name": "Deutsche Securities Asia Limited 德意志證券亞洲有限公司", "start_date": "2021-09-01", "principal": "WANG Rui"}, {"ce_no": "AAJ984", "sponsor_name": "Deutsche Securities Asia Limited 德意志證券亞洲有限公司", "start_date": "2021-09-01", "principal": "WANG Zhizheng"}, {"ce_no": "BBY779", "sponsor_name": "Dongxing Securities (Hong Kong) Company Limited 東興證券(香港)有限公司", "start_date": "2016-02-23", "principal": "SIN Ka Yiu"}, {"ce_no": "BBY779", "sponsor_name": "Dongxing Securities (Hong Kong) Company Limited 東興證券(香港)有限公司", "start_date": "2016-02-23", "principal": "WONG Siu Nam"}, {"ce_no": "BOZ865", "sponsor_name": "Eddid Capital Limited 艾德資本有限公司", "start_date": "2020-05-06", "principal": "LAM Tsz Lung"}, {"ce_no": "BOZ865", "sponsor_name": "Eddid Capital Limited 艾德資本有限公司", "start_date": "2020-05-06", "principal": "TSE Sheung Lai, Sunny"}, {"ce_no": "BOZ865", "sponsor_name": "Eddid Capital Limited 艾德資本有限公司", "start_date": "2020-05-06", "principal": "YU Hiu To"}, {"ce_no": "ADG809", "sponsor_name": "Emperor Corporate Finance Limited 英皇企業融資有限公司", "start_date": "2007-08-21", "principal": "CHAN Yiu Nam"}, {"ce_no": "ADG809", "sponsor_name": "Emperor Corporate Finance Limited 英皇企業融資有限公司", "start_date": "2007-08-21", "principal": "CHOI Suk Hing, Louisa"}, {"ce_no": "AES612", "sponsor_name": "First Shanghai Capital Limited 第一上海融資有限公司", "start_date": "2007-01-01", "principal": "KWAN Man Kit, Edmond"}, {"ce_no": "AES612", "sponsor_name": "First Shanghai Capital Limited 第一上海融資有限公司", "start_date": "2007-01-01", "principal": "YAM Kin Chiu"}, {"ce_no": "BPX708", "sponsor_name": "Fosun International Capital Limited 復星國際資本有限公司", "start_date": "2022-04-20", "principal": "CHUNG King Cheung"}, {"ce_no": "BPX708", "sponsor_name": "Fosun International Capital Limited 復星國際資本有限公司", "start_date": "2022-04-20", "principal": "WU Kin San, Alfred"}, {"ce_no": "BFY886", "sponsor_name": "Frontpage Capital Limited 富比資本有限公司", "start_date": "2015-11-10", "principal": "CHAI Yee Choong"}, {"ce_no": "BFY886", "sponsor_name": "Frontpage Capital Limited 富比資本有限公司", "start_date": "2015-11-10", "principal": "CHAN Man Kay"}, {"ce_no": "BFY886", "sponsor_name": "Frontpage Capital Limited 富比資本有限公司", "start_date": "2015-11-10", "principal": "LO Chi Leung"}, {"ce_no": "BFY886", "sponsor_name": "Frontpage Capital Limited 富比資本有限公司", "start_date": "2015-11-10", "principal": "WU Man Kit"}, {"ce_no": "AOB163", "sponsor_name": "GF Capital (Hong Kong) Limited 廣發融資(香港)有限公司", "start_date": "2007-03-13", "principal": "GU Weiyan"}, {"ce_no": "AOB163", "sponsor_name": "GF Capital (Hong Kong) Limited 廣發融資(香港)有限公司", "start_date": "2007-03-13", "principal": "IP Mun Lam"}, {"ce_no": "AOB163", "sponsor_name": "GF Capital (Hong Kong) Limited 廣發融資(香港)有限公司", "start_date": "2007-03-13", "principal": "SUNG Pui Yu"}, {"ce_no": "AOB163", "sponsor_name": "GF Capital (Hong Kong) Limited 廣發融資(香港)有限公司", "start_date": "2007-03-13", "principal": "YU Hui"}, {"ce_no": "BIM668", "sponsor_name": "Giraffe Capital Limited 智富融資有限公司", "start_date": "2017-02-01", "principal": "CHAN Wai Ho"}, {"ce_no": "BIM668", "sponsor_name": "Giraffe Capital Limited 智富融資有限公司", "start_date": "2017-02-01", "principal": "CHEN Sze Hon, Johnson"}, {"ce_no": "BJV693", "sponsor_name": "Goldlink Capital (Corporate Finance) Limited 金聯資本(企業融資)有限公司", "start_date": "2021-10-06", "principal": "CHEUNG Ho Kong"}, {"ce_no": "BJV693", "sponsor_name": "Goldlink Capital (Corporate Finance) Limited 金聯資本(企業融資)有限公司", "start_date": "2021-10-06", "principal": "LO Hiu Lam"}, {"ce_no": "ACC536", "sponsor_name": "Goldman Sachs (Asia) L.L.C. 高盛(亞洲)有限責任公司", "start_date": "2007-01-01", "principal": "CHIU Man Yat, Michael"}, {"ce_no": "ACC536", "sponsor_name": "Goldman Sachs (Asia) L.L.C. 高盛(亞洲)有限責任公司", "start_date": "2007-01-01", "principal": "CHU Pierre Wang Chung"}, {"ce_no": "ACC536", "sponsor_name": "Goldman Sachs (Asia) L.L.C. 高盛(亞洲)有限責任公司", "start_date": "2007-01-01", "principal": "DRAYTON Iain Nicholas"}, {"ce_no": "ACC536", "sponsor_name": "Goldman Sachs (Asia) L.L.C. 高盛(亞洲)有限責任公司", "start_date": "2007-01-01", "principal": "HUANG Dawei"}, {"ce_no": "ACC536", "sponsor_name": "Goldman Sachs (Asia) L.L.C. 高盛(亞洲)有限責任公司", "start_date": "2007-01-01", "principal": "LEUNG Yui Hei, Jacky"}, {"ce_no": "ACC536", "sponsor_name": "Goldman Sachs (Asia) L.L.C. 高盛(亞洲)有限責任公司", "start_date": "2007-01-01", "principal": "LIU Eric Kay Hoi"}, {"ce_no": "ACC536", "sponsor_name": "Goldman Sachs (Asia) L.L.C. 高盛(亞洲)有限責任公司", "start_date": "2007-01-01", "principal": "MALIAH Raghav"}, {"ce_no": "ACC536", "sponsor_name": "Goldman Sachs (Asia) L.L.C. 高盛(亞洲)有限責任公司", "start_date": "2007-01-01", "principal": "TANG Shaohua"}, {"ce_no": "ACC536", "sponsor_name": "Goldman Sachs (Asia) L.L.C. 高盛(亞洲)有限責任公司", "start_date": "2007-01-01", "principal": "THONG Samuel Mou-Chih"}, {"ce_no": "ACC536", "sponsor_name": "Goldman Sachs (Asia) L.L.C. 高盛(亞洲)有限責任公司", "start_date": "2007-01-01", "principal": "ZHANG Longteng Teresa"}, {"ce_no": "ACC536", "sponsor_name": "Goldman Sachs (Asia) L.L.C. 高盛(亞洲)有限責任公司", "start_date": "2007-01-01", "principal": "ZHU Ye"}, {"ce_no": "BBX925", "sponsor_name": "Gram Capital Limited 嘉林資本有限公司", "start_date": "2014-08-05", "principal": "HO Shuk Yi, Susanna"}, {"ce_no": "BBX925", "sponsor_name": "Gram Capital Limited 嘉林資本有限公司", "start_date": "2014-08-05", "principal": "LAM Ka Wai, Graham"}, {"ce_no": "BGB919", "sponsor_name": "Grand Moore Capital Limited 中毅資本有限公司", "start_date": "2018-01-08", "principal": "CHAU King Fai"}, {"ce_no": "BGB919", "sponsor_name": "Grand Moore Capital Limited 中毅資本有限公司", "start_date": "2018-01-08", "principal": "LAW Chun Ming, Johnny"}, {"ce_no": "BGB919", "sponsor_name": "Grand Moore Capital Limited 中毅資本有限公司", "start_date": "2018-01-08", "principal": "LEUNG Lai Kar"}, {"ce_no": "BGB919", "sponsor_name": "Grand Moore Capital Limited 中毅資本有限公司", "start_date": "2018-01-08", "principal": "YEUNG Tsun Yin"}, {"ce_no": "BJK556", "sponsor_name": "Grande Capital Limited 均富資本有限公司", "start_date": "2018-01-23", "principal": "KAN Tsz Yan, Arthur"}, {"ce_no": "BJK556", "sponsor_name": "Grande Capital Limited 均富資本有限公司", "start_date": "2018-01-23", "principal": "LAU Chun Chung"}, {"ce_no": "BJK556", "sponsor_name": "Grande Capital Limited 均富資本有限公司", "start_date": "2018-01-23", "principal": "MAK Suet Man"}, {"ce_no": "BQU633", "sponsor_name": "Guolian Securities International Capital Market Co., Limited 國聯證券國際資本市場有限公司", "start_date": "2021-08-06", "principal": "LUK Pui Chi"}, {"ce_no": "BQU633", "sponsor_name": "Guolian Securities International Capital Market Co., Limited 國聯證券國際資本市場有限公司", "start_date": "2021-08-06", "principal": "YEE Pui Fonk, Janet"}, {"ce_no": "AUX600", "sponsor_name": "Guosen Securities (HK) Capital Company Limited 國信證券(香港)融資有限公司", "start_date": "2011-04-21", "principal": "LAU Siu Ki"}, {"ce_no": "AUX600", "sponsor_name": "Guosen Securities (HK) Capital Company Limited 國信證券(香港)融資有限公司", "start_date": "2011-04-21", "principal": "POON Ho Ying, Irene"}, {"ce_no": "AGS488", "sponsor_name": "Guotai Junan Capital Limited 國泰君安融資有限公司", "start_date": "2007-01-01", "principal": "CHOW Wing Suen, Amy"}, {"ce_no": "AGS488", "sponsor_name": "Guotai Junan Capital Limited 國泰君安融資有限公司", "start_date": "2007-01-01", "principal": "JIANG Xiao"}, {"ce_no": "AGS488", "sponsor_name": "Guotai Junan Capital Limited 國泰君安融資有限公司", "start_date": "2007-01-01", "principal": "LAM Tung Tung"}, {"ce_no": "AGS488", "sponsor_name": "Guotai Junan Capital Limited 國泰君安融資有限公司", "start_date": "2007-01-01", "principal": "LEUNG Yuen Kwan"}, {"ce_no": "AGS488", "sponsor_name": "Guotai Junan Capital Limited 國泰君安融資有限公司", "start_date": "2007-01-01", "principal": "SHI Liwen"}, {"ce_no": "AGS488", "sponsor_name": "Guotai Junan Capital Limited 國泰君安融資有限公司", "start_date": "2007-01-01", "principal": "WANG Wei"}, {"ce_no": "AGS488", "sponsor_name": "Guotai Junan Capital Limited 國泰君安融資有限公司", "start_date": "2007-01-01", "principal": "XU Ping"}, {"ce_no": "BDV271", "sponsor_name": "Guoyuan Capital (Hong Kong) Limited 國元融資(香港)有限公司", "start_date": "2014-10-30", "principal": "NGAI Ho Wai, Christopher"}, {"ce_no": "BDV271", "sponsor_name": "Guoyuan Capital (Hong Kong) Limited 國元融資(香港)有限公司", "start_date": "2014-10-30", "principal": "WONG King Chung"}, {"ce_no": "ADQ859", "sponsor_name": "Haitong International Capital Limited 海通國際資本有限公司", "start_date": "2007-01-01", "principal": "CHAN Chun Yin, Ronny"}, {"ce_no": "ADQ859", "sponsor_name": "Haitong International Capital Limited 海通國際資本有限公司", "start_date": "2007-01-01", "principal": "CHEUNG Kit"}, {"ce_no": "ADQ859", "sponsor_name": "Haitong International Capital Limited 海通國際資本有限公司", "start_date": "2007-01-01", "principal": "CHOU Chuk Nam"}, {"ce_no": "ADQ859", "sponsor_name": "Haitong International Capital Limited 海通國際資本有限公司", "start_date": "2007-01-01", "principal": "KWOK Ka In"}, {"ce_no": "ADQ859", "sponsor_name": "Haitong International Capital Limited 海通國際資本有限公司", "start_date": "2007-01-01", "principal": "PANG Wai Yuen"}, {"ce_no": "ADQ859", "sponsor_name": "Haitong International Capital Limited 海通國際資本有限公司", "start_date": "2007-01-01", "principal": "TAN Ye Hin, David"}, {"ce_no": "ADQ859", "sponsor_name": "Haitong International Capital Limited 海通國際資本有限公司", "start_date": "2007-01-01", "principal": "TANG Kam Tao"}, {"ce_no": "ADQ859", "sponsor_name": "Haitong International Capital Limited 海通國際資本有限公司", "start_date": "2007-01-01", "principal": "TSANG Kong Hung, Patrick"}, {"ce_no": "ADQ859", "sponsor_name": "Haitong International Capital Limited 海通國際資本有限公司", "start_date": "2007-01-01", "principal": "WANG Jian"}, {"ce_no": "ADQ859", "sponsor_name": "Haitong International Capital Limited 海通國際資本有限公司", "start_date": "2007-01-01", "principal": "WONG Yik Yin, Rick"}, {"ce_no": "ADQ859", "sponsor_name": "Haitong International Capital Limited 海通國際資本有限公司", "start_date": "2007-01-01", "principal": "YANG Wenjun"}, {"ce_no": "ADQ859", "sponsor_name": "Haitong International Capital Limited 海通國際資本有限公司", "start_date": "2007-01-01", "principal": "ZHANG Yidan"}, {"ce_no": "BAD783", "sponsor_name": "Halcyon Capital Limited 鎧盛資本有限公司", "start_date": "2012-12-06", "principal": "CHAN Chi On"}, {"ce_no": "BAD783", "sponsor_name": "Halcyon Capital Limited 鎧盛資本有限公司", "start_date": "2012-12-06", "principal": "CHAN Pui Ming"}, {"ce_no": "BAD783", "sponsor_name": "Halcyon Capital Limited 鎧盛資本有限公司", "start_date": "2012-12-06", "principal": "CHU Yat Pang, Terry"}, {"ce_no": "AAD035", "sponsor_name": "Hang Tai Securities Limited 恒泰證券有限公司", "start_date": "2024-11-11", "principal": "HO Lok Yan"}, {"ce_no": "AAD035", "sponsor_name": "Hang Tai Securities Limited 恒泰證券有限公司", "start_date": "2024-11-11", "principal": "WU Jennifer York Kei"}, {"ce_no": "BNE952", "sponsor_name": "Honestum International Limited 竤信國際有限公司", "start_date": "2019-01-11", "principal": "CHUM Hon Wang, Michael"}, {"ce_no": "BNE952", "sponsor_name": "Honestum International Limited 竤信國際有限公司", "start_date": "2019-01-11", "principal": "CHUNG Christine Jui-Mei"}, {"ce_no": "BNE952", "sponsor_name": "Honestum International Limited 竤信國際有限公司", "start_date": "2019-01-11", "principal": "TSANG Tak Chi"}, {"ce_no": "BNE952", "sponsor_name": "Honestum International Limited 竤信國際有限公司", "start_date": "2019-01-11", "principal": "YEUNG Lai Man"}, {"ce_no": "BTQ268", "sponsor_name": "Hong Tai Capital (Hong Kong) Limited 洪泰資本(香港)有限公司", "start_date": "2023-09-06", "principal": "CHEUNG Ho Yuen, Douglas"}, {"ce_no": "BTQ268", "sponsor_name": "Hong Tai Capital (Hong Kong) Limited 洪泰資本(香港)有限公司", "start_date": "2023-09-06", "principal": "LAI King Yan, Anthony"}, {"ce_no": "ACX287", "sponsor_name": "HSBC Corporate Finance (Hong Kong) Limited", "start_date": "2012-03-09", "principal": "CHONG Kian Shing"}, {"ce_no": "ACX287", "sponsor_name": "HSBC Corporate Finance (Hong Kong) Limited", "start_date": "2012-03-09", "principal": "CHU Chaoyang"}, {"ce_no": "ACX287", "sponsor_name": "HSBC Corporate Finance (Hong Kong) Limited", "start_date": "2012-03-09", "principal": "CLARK Stephen John"}, {"ce_no": "ACX287", "sponsor_name": "HSBC Corporate Finance (Hong Kong) Limited", "start_date": "2012-03-09", "principal": "DE BASTO Roger Alexander"}, {"ce_no": "ACX287", "sponsor_name": "HSBC Corporate Finance (Hong Kong) Limited", "start_date": "2012-03-09", "principal": "LIU Che Ning"}, {"ce_no": "ACX287", "sponsor_name": "HSBC Corporate Finance (Hong Kong) Limited", "start_date": "2012-03-09", "principal": "SO Yuk Kit"}, {"ce_no": "ACX287", "sponsor_name": "HSBC Corporate Finance (Hong Kong) Limited", "start_date": "2012-03-09", "principal": "TIN Ka Ho, Edmond"}, {"ce_no": "ACX287", "sponsor_name": "HSBC Corporate Finance (Hong Kong) Limited", "start_date": "2012-03-09", "principal": "YANG Yongfang"}, {"ce_no": "BWI790", "sponsor_name": "Huaan Securities (Hong Kong) Corporate Finance Limited 華安證券(香港)融資有限公司", "start_date": "2025-09-19", "principal": "LO Kai Tung"}, {"ce_no": "BQC240", "sponsor_name": "Huafu International Finance Limited 華福國際融資有限公司", "start_date": "2025-12-19", "principal": "TAM Kwok Leung"}, {"ce_no": "BQC240", "sponsor_name": "Huafu International Finance Limited 華福國際融資有限公司", "start_date": "2025-12-19", "principal": "TANG Siu Lai, Stanley"}, {"ce_no": "AAZ354", "sponsor_name": "Huajin Corporate Finance (International) Limited 華金融資(國際)有限公司", "start_date": "2007-01-01", "principal": "CHAN Suet Yee, Shirley"}, {"ce_no": "AAZ354", "sponsor_name": "Huajin Corporate Finance (International) Limited 華金融資(國際)有限公司", "start_date": "2007-01-01", "principal": "TSANG Man Shun"}, {"ce_no": "AAZ354", "sponsor_name": "Huajin Corporate Finance (International) Limited 華金融資(國際)有限公司", "start_date": "2007-01-01", "principal": "WONG Nga Yan"}, {"ce_no": "AAZ354", "sponsor_name": "Huajin Corporate Finance (International) Limited 華金融資(國際)有限公司", "start_date": "2007-01-01", "principal": "WONG Wai Yam"}, {"ce_no": "AOK809", "sponsor_name": "Huatai Financial Holdings (Hong Kong) Limited 華泰金融控股(香港)有限公司", "start_date": "2015-01-08", "principal": "CAI Yulong"}, {"ce_no": "AOK809", "sponsor_name": "Huatai Financial Holdings (Hong Kong) Limited 華泰金融控股(香港)有限公司", "start_date": "2015-01-08", "principal": "CHEUNG Wai Lik"}, {"ce_no": "AOK809", "sponsor_name": "Huatai Financial Holdings (Hong Kong) Limited 華泰金融控股(香港)有限公司", "start_date": "2015-01-08", "principal": "GU Hanyu"}, {"ce_no": "AOK809", "sponsor_name": "Huatai Financial Holdings (Hong Kong) Limited 華泰金融控股(香港)有限公司", "start_date": "2015-01-08", "principal": "LI Pan"}, {"ce_no": "AOK809", "sponsor_name": "Huatai Financial Holdings (Hong Kong) Limited 華泰金融控股(香港)有限公司", "start_date": "2015-01-08", "principal": "LIAO Shunrui"}, {"ce_no": "AOK809", "sponsor_name": "Huatai Financial Holdings (Hong Kong) Limited 華泰金融控股(香港)有限公司", "start_date": "2015-01-08", "principal": "LIU Taojiang"}, {"ce_no": "AOK809", "sponsor_name": "Huatai Financial Holdings (Hong Kong) Limited 華泰金融控股(香港)有限公司", "start_date": "2015-01-08", "principal": "LIU Yuqi"}, {"ce_no": "AOK809", "sponsor_name": "Huatai Financial Holdings (Hong Kong) Limited 華泰金融控股(香港)有限公司", "start_date": "2015-01-08", "principal": "MA Yuanjing"}, {"ce_no": "AOK809", "sponsor_name": "Huatai Financial Holdings (Hong Kong) Limited 華泰金融控股(香港)有限公司", "start_date": "2015-01-08", "principal": "SUN Boqian"}, {"ce_no": "AOK809", "sponsor_name": "Huatai Financial Holdings (Hong Kong) Limited 華泰金融控股(香港)有限公司", "start_date": "2015-01-08", "principal": "WONG Chi Ming"}, {"ce_no": "AOK809", "sponsor_name": "Huatai Financial Holdings (Hong Kong) Limited 華泰金融控股(香港)有限公司", "start_date": "2015-01-08", "principal": "WOO Kin Ming Marcus"}, {"ce_no": "AOK809", "sponsor_name": "Huatai Financial Holdings (Hong Kong) Limited 華泰金融控股(香港)有限公司", "start_date": "2015-01-08", "principal": "WU Hao"}, {"ce_no": "AOK809", "sponsor_name": "Huatai Financial Holdings (Hong Kong) Limited 華泰金融控股(香港)有限公司", "start_date": "2015-01-08", "principal": "XU Houze"}, {"ce_no": "AOK809", "sponsor_name": "Huatai Financial Holdings (Hong Kong) Limited 華泰金融控股(香港)有限公司", "start_date": "2015-01-08", "principal": "XU Zhan"}, {"ce_no": "AOK809", "sponsor_name": "Huatai Financial Holdings (Hong Kong) Limited 華泰金融控股(香港)有限公司", "start_date": "2015-01-08", "principal": "YANG Xu"}, {"ce_no": "AQW615", "sponsor_name": "ICBC International Capital Limited 工銀國際融資有限公司", "start_date": "2008-05-27", "principal": "LAU Siu Lik"}, {"ce_no": "AQW615", "sponsor_name": "ICBC International Capital Limited 工銀國際融資有限公司", "start_date": "2008-05-27", "principal": "LEE Danny Yiu Fai"}, {"ce_no": "AQW615", "sponsor_name": "ICBC International Capital Limited 工銀國際融資有限公司", "start_date": "2008-05-27", "principal": "WONG Wing Hoo, Vincent"}, {"ce_no": "AQW615", "sponsor_name": "ICBC International Capital Limited 工銀國際融資有限公司", "start_date": "2008-05-27", "principal": "WU Lap Yee, Letty"}, {"ce_no": "AQW615", "sponsor_name": "ICBC International Capital Limited 工銀國際融資有限公司", "start_date": "2008-05-27", "principal": "XU Xiaohui"}, {"ce_no": "BVB279", "sponsor_name": "Ignite Capital (Asia Pacific) Limited 燃亮資本(亞太)有限公司", "start_date": "2024-12-05", "principal": "TAM Yin Ming, Cecilia"}, {"ce_no": "BVB279", "sponsor_name": "Ignite Capital (Asia Pacific) Limited 燃亮資本(亞太)有限公司", "start_date": "2024-12-05", "principal": "TAN Soon Hoe"}, {"ce_no": "BDT371", "sponsor_name": "Innovax Capital Limited 創陞融資有限公司", "start_date": "2015-02-25", "principal": "CHAU Shamrock Roy"}, {"ce_no": "BDT371", "sponsor_name": "Innovax Capital Limited 創陞融資有限公司", "start_date": "2015-02-25", "principal": "CHU Sai Tak"}, {"ce_no": "BDT371", "sponsor_name": "Innovax Capital Limited 創陞融資有限公司", "start_date": "2015-02-25", "principal": "HO Chi Ho"}, {"ce_no": "BDT371", "sponsor_name": "Innovax Capital Limited 創陞融資有限公司", "start_date": "2015-02-25", "principal": "KAM Wai Man"}, {"ce_no": "BDT371", "sponsor_name": "Innovax Capital Limited 創陞融資有限公司", "start_date": "2015-02-25", "principal": "LING Wai Yan, Erica"}, {"ce_no": "BDT371", "sponsor_name": "Innovax Capital Limited 創陞融資有限公司", "start_date": "2015-02-25", "principal": "NG Kai Pong"}, {"ce_no": "BDT371", "sponsor_name": "Innovax Capital Limited 創陞融資有限公司", "start_date": "2015-02-25", "principal": "POON Siu Kuen, Calvin"}, {"ce_no": "BDT371", "sponsor_name": "Innovax Capital Limited 創陞融資有限公司", "start_date": "2015-02-25", "principal": "SUN Lilei"}, {"ce_no": "AAB026", "sponsor_name": "J.P. Morgan Securities (Far East) Limited", "start_date": "2012-03-01", "principal": "ANG Xiao Yun"}, {"ce_no": "AAB026", "sponsor_name": "J.P. Morgan Securities (Far East) Limited", "start_date": "2012-03-01", "principal": "CHEN Sijia"}, {"ce_no": "AAB026", "sponsor_name": "J.P. Morgan Securities (Far East) Limited", "start_date": "2012-03-01", "principal": "CHENG Chun Ning"}, {"ce_no": "AAB026", "sponsor_name": "J.P. Morgan Securities (Far East) Limited", "start_date": "2012-03-01", "principal": "KAM Kwok Hung"}, {"ce_no": "AAB026", "sponsor_name": "J.P. Morgan Securities (Far East) Limited", "start_date": "2012-03-01", "principal": "LAU Pak Wai"}, {"ce_no": "AAB026", "sponsor_name": "J.P. Morgan Securities (Far East) Limited", "start_date": "2012-03-01", "principal": "LAU Raymond Wai Cheuk"}, {"ce_no": "AAB026", "sponsor_name": "J.P. Morgan Securities (Far East) Limited", "start_date": "2012-03-01", "principal": "PAI Szu Chia, Nelly"}, {"ce_no": "AAB026", "sponsor_name": "J.P. Morgan Securities (Far East) Limited", "start_date": "2012-03-01", "principal": "XU Ping"}, {"ce_no": "AAB026", "sponsor_name": "J.P. Morgan Securities (Far East) Limited", "start_date": "2012-03-01", "principal": "ZHANG Wenjin"}, {"ce_no": "ATS546", "sponsor_name": "Jefferies Hong Kong Limited 富瑞金融集團香港有限公司", "start_date": "2012-03-20", "principal": "CHUNG Wing Ho"}, {"ce_no": "ATS546", "sponsor_name": "Jefferies Hong Kong Limited 富瑞金融集團香港有限公司", "start_date": "2012-03-20", "principal": "LEI Bing"}, {"ce_no": "ATS546", "sponsor_name": "Jefferies Hong Kong Limited 富瑞金融集團香港有限公司", "start_date": "2012-03-20", "principal": "WU Jun"}, {"ce_no": "BOE739", "sponsor_name": "Jun Hui International Finance Limited 雋匯國際金融有限公司", "start_date": "2019-06-06", "principal": "HUI Ka Ka"}, {"ce_no": "BOE739", "sponsor_name": "Jun Hui International Finance Limited 雋匯國際金融有限公司", "start_date": "2019-06-06", "principal": "TIAN Shan"}, {"ce_no": "AHT876", "sponsor_name": "JW Capital Securities Limited 君威資本證券有限公司", "start_date": "2022-09-07", "principal": "CHAN Chiu Wai"}, {"ce_no": "AHT876", "sponsor_name": "JW Capital Securities Limited 君威資本證券有限公司", "start_date": "2022-09-07", "principal": "OW Dennis Kian Jing"}, {"ce_no": "ACB578", "sponsor_name": "Kingsway Capital Limited 滙富融資有限公司", "start_date": "2007-01-01", "principal": "CHUNG Ho Tung"}, {"ce_no": "ACB578", "sponsor_name": "Kingsway Capital Limited 滙富融資有限公司", "start_date": "2007-01-01", "principal": "LEUNG Chin Sing, Rabo"}, {"ce_no": "ACB578", "sponsor_name": "Kingsway Capital Limited 滙富融資有限公司", "start_date": "2007-01-01", "principal": "SIT Kar Kin, Kenneth"}, {"ce_no": "ACB578", "sponsor_name": "Kingsway Capital Limited 滙富融資有限公司", "start_date": "2007-01-01", "principal": "WONG Karen"}, {"ce_no": "BGE921", "sponsor_name": "Lego Corporate Finance Limited 力高企業融資有限公司", "start_date": "2016-01-13", "principal": "CHAN Tit Leung, Sunny"}, {"ce_no": "BGE921", "sponsor_name": "Lego Corporate Finance Limited 力高企業融資有限公司", "start_date": "2016-01-13", "principal": "HO Sze Man, Kristie"}, {"ce_no": "BGE921", "sponsor_name": "Lego Corporate Finance Limited 力高企業融資有限公司", "start_date": "2016-01-13", "principal": "LIU Chi Wai"}, {"ce_no": "BGE921", "sponsor_name": "Lego Corporate Finance Limited 力高企業融資有限公司", "start_date": "2016-01-13", "principal": "MUI Ho Cheung, Gary"}, {"ce_no": "BGE921", "sponsor_name": "Lego Corporate Finance Limited 力高企業融資有限公司", "start_date": "2016-01-13", "principal": "NG Siu Hin, Stanley"}, {"ce_no": "AAC534", "sponsor_name": "Macquarie Capital Limited 麥格理資本股份有限公司", "start_date": "2007-01-01", "principal": "XIE Jianing"}, {"ce_no": "AAC534", "sponsor_name": "Macquarie Capital Limited 麥格理資本股份有限公司", "start_date": "2007-01-01", "principal": "ZHAI Wenjing"}, {"ce_no": "ABS838", "sponsor_name": "Mango Financial Limited 芒果金融有限公司", "start_date": "2025-02-11", "principal": "FONG Chun Fai"}, {"ce_no": "ABS838", "sponsor_name": "Mango Financial Limited 芒果金融有限公司", "start_date": "2025-02-11", "principal": "LAU Wan Ki"}, {"ce_no": "ABS838", "sponsor_name": "Mango Financial Limited 芒果金融有限公司", "start_date": "2025-02-11", "principal": "YING Chi Kwan"}, {"ce_no": "BNO600", "sponsor_name": "Maxa Capital Limited 邁時資本有限公司", "start_date": "2019-11-08", "principal": "FOK Chi Tat, Michael"}, {"ce_no": "BNO600", "sponsor_name": "Maxa Capital Limited 邁時資本有限公司", "start_date": "2019-11-08", "principal": "LEUNG Chu Tung"}, {"ce_no": "BNO600", "sponsor_name": "Maxa Capital Limited 邁時資本有限公司", "start_date": "2019-11-08", "principal": "SUM Wai Kei, Wilfred"}, {"ce_no": "AAC198", "sponsor_name": "Merrill Lynch (Asia Pacific) Limited", "start_date": "2020-10-08", "principal": "CHENG Kin Lung, David"}, {"ce_no": "AAC198", "sponsor_name": "Merrill Lynch (Asia Pacific) Limited", "start_date": "2020-10-08", "principal": "GAO Meng"}, {"ce_no": "AAC198", "sponsor_name": "Merrill Lynch (Asia Pacific) Limited", "start_date": "2020-10-08", "principal": "LO Yin"}, {"ce_no": "AAC198", "sponsor_name": "Merrill Lynch (Asia Pacific) Limited", "start_date": "2020-10-08", "principal": "WANG Xuelu"}, {"ce_no": "AAC198", "sponsor_name": "Merrill Lynch (Asia Pacific) Limited", "start_date": "2020-10-08", "principal": "YIN Yifeng"}, {"ce_no": "AHH635", "sponsor_name": "Messis Capital Limited 大有融資有限公司", "start_date": "2011-10-03", "principal": "AU-YEUNG Wai Kai, Angus"}, {"ce_no": "AHH635", "sponsor_name": "Messis Capital Limited 大有融資有限公司", "start_date": "2011-10-03", "principal": "CHEUNG Kam Hong"}, {"ce_no": "AHH635", "sponsor_name": "Messis Capital Limited 大有融資有限公司", "start_date": "2011-10-03", "principal": "HUI Wai Yan, Kelly"}, {"ce_no": "AHH635", "sponsor_name": "Messis Capital Limited 大有融資有限公司", "start_date": "2011-10-03", "principal": "LAI Ka Chu"}, {"ce_no": "AHH635", "sponsor_name": "Messis Capital Limited 大有融資有限公司", "start_date": "2011-10-03", "principal": "WAN Wing Yui"}, {"ce_no": "BFO684", "sponsor_name": "Minerva Advisory Global Capital Limited 嬴環球融資顧問有限公司", "start_date": "2024-08-08", "principal": "NG Ting Chi"}, {"ce_no": "BFO684", "sponsor_name": "Minerva Advisory Global Capital Limited 嬴環球融資顧問有限公司", "start_date": "2024-08-08", "principal": "SHIN Chuck Yin"}, {"ce_no": "AAD291", "sponsor_name": "Morgan Stanley Asia Limited 摩根士丹利亞洲有限公司", "start_date": "2007-01-01", "principal": "CHEUNG Chi Ming"}, {"ce_no": "AAD291", "sponsor_name": "Morgan Stanley Asia Limited 摩根士丹利亞洲有限公司", "start_date": "2007-01-01", "principal": "HOYER David"}, {"ce_no": "AAD291", "sponsor_name": "Morgan Stanley Asia Limited 摩根士丹利亞洲有限公司", "start_date": "2007-01-01", "principal": "HSU Chai Tong"}, {"ce_no": "AAD291", "sponsor_name": "Morgan Stanley Asia Limited 摩根士丹利亞洲有限公司", "start_date": "2007-01-01", "principal": "KEYES Terence Francois"}, {"ce_no": "AAD291", "sponsor_name": "Morgan Stanley Asia Limited 摩根士丹利亞洲有限公司", "start_date": "2007-01-01", "principal": "LAU Tat Wai, David"}, {"ce_no": "AAD291", "sponsor_name": "Morgan Stanley Asia Limited 摩根士丹利亞洲有限公司", "start_date": "2007-01-01", "principal": "LEUNG Hiu Yi"}, {"ce_no": "AAD291", "sponsor_name": "Morgan Stanley Asia Limited 摩根士丹利亞洲有限公司", "start_date": "2007-01-01", "principal": "LI Xi"}, {"ce_no": "AAD291", "sponsor_name": "Morgan Stanley Asia Limited 摩根士丹利亞洲有限公司", "start_date": "2007-01-01", "principal": "SHEN Chen"}, {"ce_no": "AAD291", "sponsor_name": "Morgan Stanley Asia Limited 摩根士丹利亞洲有限公司", "start_date": "2007-01-01", "principal": "SUN Siming"}, {"ce_no": "AAD291", "sponsor_name": "Morgan Stanley Asia Limited 摩根士丹利亞洲有限公司", "start_date": "2007-01-01", "principal": "WU Yi"}, {"ce_no": "AAD291", "sponsor_name": "Morgan Stanley Asia Limited 摩根士丹利亞洲有限公司", "start_date": "2007-01-01", "principal": "ZHAO Liang"}, {"ce_no": "AAF742", "sponsor_name": "Nomura International (Hong Kong) Limited 野村國際(香港)有限公司", "start_date": "2007-02-27", "principal": "CHAN Man Wai, Marcella"}, {"ce_no": "AAF742", "sponsor_name": "Nomura International (Hong Kong) Limited 野村國際(香港)有限公司", "start_date": "2007-02-27", "principal": "TUNG Hong, Erik"}, {"ce_no": "AVW345", "sponsor_name": "Octal Capital Limited 八方金融有限公司", "start_date": "2011-06-01", "principal": "CHAN Wo Chuang"}, {"ce_no": "AVW345", "sponsor_name": "Octal Capital Limited 八方金融有限公司", "start_date": "2011-06-01", "principal": "CHAU Sung Yan, Fionna"}, {"ce_no": "AVW345", "sponsor_name": "Octal Capital Limited 八方金融有限公司", "start_date": "2011-06-01", "principal": "FUNG Chi Ming, Alan"}, {"ce_no": "AVW345", "sponsor_name": "Octal Capital Limited 八方金融有限公司", "start_date": "2011-06-01", "principal": "HO Mei Tak"}, {"ce_no": "AVW345", "sponsor_name": "Octal Capital Limited 八方金融有限公司", "start_date": "2011-06-01", "principal": "WONG Wai Leung"}, {"ce_no": "AAH672", "sponsor_name": "Optima Capital Limited 創越融資有限公司", "start_date": "2007-09-10", "principal": "LEUNG Chuen Fai"}, {"ce_no": "AAH672", "sponsor_name": "Optima Capital Limited 創越融資有限公司", "start_date": "2007-09-10", "principal": "LEUNG Mei Han"}, {"ce_no": "BCU710", "sponsor_name": "Opus Capital Limited 創富融資有限公司", "start_date": "2019-10-11", "principal": "CHENG Tai Sheung"}, {"ce_no": "BCU710", "sponsor_name": "Opus Capital Limited 創富融資有限公司", "start_date": "2019-10-11", "principal": "WU William Wai Leung"}, {"ce_no": "BDN128", "sponsor_name": "Orient Capital (Hong Kong) Limited 東方融資(香港)有限公司", "start_date": "2016-08-18", "principal": "LEE Mei Shan"}, {"ce_no": "BDN128", "sponsor_name": "Orient Capital (Hong Kong) Limited 東方融資(香港)有限公司", "start_date": "2016-08-18", "principal": "WONG Kwun Ho"}, {"ce_no": "ABD082", "sponsor_name": "Oriental Patron Asia Limited 東英亞洲有限公司", "start_date": "2007-03-26", "principal": "CHAN Lap Tak, Jeffrey"}, {"ce_no": "ABD082", "sponsor_name": "Oriental Patron Asia Limited 東英亞洲有限公司", "start_date": "2007-03-26", "principal": "CHAN Nap Kee, Joseph"}, {"ce_no": "BSM550", "sponsor_name": "Patrons Capital Limited 百惠資本有限公司", "start_date": "2023-01-16", "principal": "HOW Sze Ming"}, {"ce_no": "BSM550", "sponsor_name": "Patrons Capital Limited 百惠資本有限公司", "start_date": "2023-01-16", "principal": "NG Michael Chiu Ho"}, {"ce_no": "AWB701", "sponsor_name": "Ping An of China Capital (Hong Kong) Company Limited 中國平安資本(香港)有限公司", "start_date": "2013-02-28", "principal": "CHU Ho Wang, Horace"}, {"ce_no": "AWB701", "sponsor_name": "Ping An of China Capital (Hong Kong) Company Limited 中國平安資本(香港)有限公司", "start_date": "2013-02-28", "principal": "LAI Ching Man, Jimmy"}, {"ce_no": "AWB701", "sponsor_name": "Ping An of China Capital (Hong Kong) Company Limited 中國平安資本(香港)有限公司", "start_date": "2013-02-28", "principal": "LEE Kwok Yan"}, {"ce_no": "AWB701", "sponsor_name": "Ping An of China Capital (Hong Kong) Company Limited 中國平安資本(香港)有限公司", "start_date": "2013-02-28", "principal": "NGAI To Nam"}, {"ce_no": "BIK292", "sponsor_name": "Pulsar Capital Limited 脈搏資本有限公司", "start_date": "2017-03-01", "principal": "YAU Wing Man, Winnie"}, {"ce_no": "ACR487", "sponsor_name": "Quam Capital Limited 華富建業企業融資有限公司", "start_date": "2007-01-01", "principal": "CHAN Tung Yuen"}, {"ce_no": "ACR487", "sponsor_name": "Quam Capital Limited 華富建業企業融資有限公司", "start_date": "2007-01-01", "principal": "CHEUNG Pui, Maria"}, {"ce_no": "ACR487", "sponsor_name": "Quam Capital Limited 華富建業企業融資有限公司", "start_date": "2007-01-01", "principal": "HUNG Chun Yee"}, {"ce_no": "ACR487", "sponsor_name": "Quam Capital Limited 華富建業企業融資有限公司", "start_date": "2007-01-01", "principal": "LAM Wai Hon"}, {"ce_no": "AZG924", "sponsor_name": "RaffAello Capital Limited", "start_date": "2012-07-05", "principal": "HEUNG Siu Hing"}, {"ce_no": "AZG924", "sponsor_name": "RaffAello Capital Limited", "start_date": "2012-07-05", "principal": "TSANG Kin Hung"}, {"ce_no": "BPB716", "sponsor_name": "Rainbow Capital (HK) Limited 浤博資本有限公司", "start_date": "2020-01-03", "principal": "CHOI Tan Yee"}, {"ce_no": "BPB716", "sponsor_name": "Rainbow Capital (HK) Limited 浤博資本有限公司", "start_date": "2020-01-03", "principal": "LEUNG Ho Ming Danny"}, {"ce_no": "BJG062", "sponsor_name": "Red Solar Capital Limited 綽耀資本有限公司", "start_date": "2017-10-17", "principal": "CHAN Chi Fung, Leo"}, {"ce_no": "BJG062", "sponsor_name": "Red Solar Capital Limited 綽耀資本有限公司", "start_date": "2017-10-17", "principal": "LAM On Tai"}, {"ce_no": "BHX435", "sponsor_name": "Red Sun Capital Limited 紅日資本有限公司", "start_date": "2017-01-06", "principal": "CHUNG Kin Shun, Jimmy"}, {"ce_no": "BHX435", "sponsor_name": "Red Sun Capital Limited 紅日資本有限公司", "start_date": "2017-01-06", "principal": "LAI Chun Yu, Lewis"}, {"ce_no": "BHX435", "sponsor_name": "Red Sun Capital Limited 紅日資本有限公司", "start_date": "2017-01-06", "principal": "SIU Wing Hay"}, {"ce_no": "BOJ011", "sponsor_name": "SBI China Capital Hong Kong Securities Limited 軟庫中華香港證券有限公司", "start_date": "2021-07-28", "principal": "FAN Ching Yee"}, {"ce_no": "BOJ011", "sponsor_name": "SBI China Capital Hong Kong Securities Limited 軟庫中華香港證券有限公司", "start_date": "2021-07-28", "principal": "KWAN Ringo Cheukkai"}, {"ce_no": "AVL376", "sponsor_name": "SDIC Securities Corporate Finance (Hong Kong) Limited 國投證券融資（香港）有限公司", "start_date": "2010-09-01", "principal": "LUI Chi Man"}, {"ce_no": "AVL376", "sponsor_name": "SDIC Securities Corporate Finance (Hong Kong) Limited 國投證券融資（香港）有限公司", "start_date": "2010-09-01", "principal": "TSE Yee Hin, Tony"}, {"ce_no": "BIJ642", "sponsor_name": "Shanxi Securities International Capital Limited 山證國際融資有限公司", "start_date": "2019-09-09", "principal": "FUNG Man Heng"}, {"ce_no": "BIJ642", "sponsor_name": "Shanxi Securities International Capital Limited 山證國際融資有限公司", "start_date": "2019-09-09", "principal": "NG Sai Leung"}, {"ce_no": "BIJ642", "sponsor_name": "Shanxi Securities International Capital Limited 山證國際融資有限公司", "start_date": "2019-09-09", "principal": "WONG Kwok Yin"}, {"ce_no": "ABC209", "sponsor_name": "Shenwan Hongyuan Capital (H.K.) Limited 申萬宏源融資(香港)有限公司", "start_date": "2007-01-01", "principal": "CHEN Cheng"}, {"ce_no": "ABC209", "sponsor_name": "Shenwan Hongyuan Capital (H.K.) Limited 申萬宏源融資(香港)有限公司", "start_date": "2007-01-01", "principal": "LEE Siu San Rocky"}, {"ce_no": "ABC209", "sponsor_name": "Shenwan Hongyuan Capital (H.K.) Limited 申萬宏源融資(香港)有限公司", "start_date": "2007-01-01", "principal": "QIN Xuan"}, {"ce_no": "ABC209", "sponsor_name": "Shenwan Hongyuan Capital (H.K.) Limited 申萬宏源融資(香港)有限公司", "start_date": "2007-01-01", "principal": "TSE King Fai, Philip"}, {"ce_no": "BJB477", "sponsor_name": "Silver Nile Global Investments Limited 銀豐環球投資有限公司", "start_date": "2021-07-28", "principal": "CHIM So Ting"}, {"ce_no": "BJB477", "sponsor_name": "Silver Nile Global Investments Limited 銀豐環球投資有限公司", "start_date": "2021-07-28", "principal": "WONG Kar Fung, Kenneth"}, {"ce_no": "BJB477", "sponsor_name": "Silver Nile Global Investments Limited 銀豐環球投資有限公司", "start_date": "2021-07-28", "principal": "YAU Kwok Wing, Tony"}, {"ce_no": "AAI195", "sponsor_name": "Sinolink Securities (Hong Kong) Company Limited 國金證券(香港)有限公司", "start_date": "2015-06-10", "principal": "CHEN Wei"}, {"ce_no": "AAI195", "sponsor_name": "Sinolink Securities (Hong Kong) Company Limited 國金證券(香港)有限公司", "start_date": "2015-06-10", "principal": "LU Yi"}, {"ce_no": "AAI195", "sponsor_name": "Sinolink Securities (Hong Kong) Company Limited 國金證券(香港)有限公司", "start_date": "2015-06-10", "principal": "SHEN Yue"}, {"ce_no": "BAU754", "sponsor_name": "Somerley Capital Limited 新百利融資有限公司", "start_date": "2013-10-02", "principal": "CHOW Wai Hung, Kenneth"}, {"ce_no": "BAU754", "sponsor_name": "Somerley Capital Limited 新百利融資有限公司", "start_date": "2013-10-02", "principal": "LEUNG Man Ho"}, {"ce_no": "BAU754", "sponsor_name": "Somerley Capital Limited 新百利融資有限公司", "start_date": "2013-10-02", "principal": "SABINE Martin Nevil"}, {"ce_no": "BBG379", "sponsor_name": "Soochow Securities International Capital Limited 東吳證券國際融資有限公司", "start_date": "2019-07-30", "principal": "WONG Yin Kwan, Brenda"}, {"ce_no": "BBG379", "sponsor_name": "Soochow Securities International Capital Limited 東吳證券國際融資有限公司", "start_date": "2019-07-30", "principal": "XU Jingyi"}, {"ce_no": "AAI635", "sponsor_name": "South China Capital Limited 南華融資有限公司", "start_date": "2023-06-09", "principal": "CHENG Chi Kwong"}, {"ce_no": "AAI635", "sponsor_name": "South China Capital Limited 南華融資有限公司", "start_date": "2023-06-09", "principal": "CHEUNG Choi Ngor"}, {"ce_no": "AAI635", "sponsor_name": "South China Capital Limited 南華融資有限公司", "start_date": "2023-06-09", "principal": "WONG Patrick"}, {"ce_no": "BFZ375", "sponsor_name": "SPDB International Capital Limited 浦銀國際融資有限公司", "start_date": "2016-03-08", "principal": "CHAN Hi Kit"}, {"ce_no": "BFZ375", "sponsor_name": "SPDB International Capital Limited 浦銀國際融資有限公司", "start_date": "2016-03-08", "principal": "LAM Mabel"}, {"ce_no": "BFZ375", "sponsor_name": "SPDB International Capital Limited 浦銀國際融資有限公司", "start_date": "2016-03-08", "principal": "LEUNG Hon Ki"}, {"ce_no": "BOS085", "sponsor_name": "Sunny Fortune Capital Limited 日進資本有限公司", "start_date": "2020-01-15", "principal": "TAM Wui Chun"}, {"ce_no": "BOS085", "sponsor_name": "Sunny Fortune Capital Limited 日進資本有限公司", "start_date": "2020-01-15", "principal": "WONG Shin Yee, Freda"}, {"ce_no": "AUW496", "sponsor_name": "TC Capital International Limited 天財資本國際有限公司", "start_date": "2010-08-11", "principal": "LEE Chuen Yan"}, {"ce_no": "AUW496", "sponsor_name": "TC Capital International Limited 天財資本國際有限公司", "start_date": "2010-08-11", "principal": "WU Edward Wen Guang"}, {"ce_no": "BPW736", "sponsor_name": "TFI Capital Limited 天風國際資本市場有限公司", "start_date": "2022-11-18", "principal": "CHAN Lai Suen"}, {"ce_no": "BPW736", "sponsor_name": "TFI Capital Limited 天風國際資本市場有限公司", "start_date": "2022-11-18", "principal": "CHIU Chun Pong"}, {"ce_no": "BIN466", "sponsor_name": "UBS Securities Hong Kong Limited", "start_date": "2016-12-19", "principal": "CHAN Lap Lam"}, {"ce_no": "BIN466", "sponsor_name": "UBS Securities Hong Kong Limited", "start_date": "2016-12-19", "principal": "CHONG Yao Hoong"}, {"ce_no": "BIN466", "sponsor_name": "UBS Securities Hong Kong Limited", "start_date": "2016-12-19", "principal": "CHU Tat Chee"}, {"ce_no": "BIN466", "sponsor_name": "UBS Securities Hong Kong Limited", "start_date": "2016-12-19", "principal": "HO Wai Sze"}, {"ce_no": "BIN466", "sponsor_name": "UBS Securities Hong Kong Limited", "start_date": "2016-12-19", "principal": "KAO Richard"}, {"ce_no": "BIN466", "sponsor_name": "UBS Securities Hong Kong Limited", "start_date": "2016-12-19", "principal": "LEE Chen Kwok, John"}, {"ce_no": "BIN466", "sponsor_name": "UBS Securities Hong Kong Limited", "start_date": "2016-12-19", "principal": "LI Yilu"}, {"ce_no": "BIN466", "sponsor_name": "UBS Securities Hong Kong Limited", "start_date": "2016-12-19", "principal": "LUO Jun"}, {"ce_no": "BIN466", "sponsor_name": "UBS Securities Hong Kong Limited", "start_date": "2016-12-19", "principal": "NGIE Chuen Shun"}, {"ce_no": "BIN466", "sponsor_name": "UBS Securities Hong Kong Limited", "start_date": "2016-12-19", "principal": "REN Ning"}, {"ce_no": "AAW261", "sponsor_name": "UOB Kay Hian (Hong Kong) Limited 大華繼顯(香港)有限公司", "start_date": "2018-06-05", "principal": "CHAN Yee Mee, Emily"}, {"ce_no": "AAW261", "sponsor_name": "UOB Kay Hian (Hong Kong) Limited 大華繼顯(香港)有限公司", "start_date": "2018-06-05", "principal": "CHEN Michael I-chun"}, {"ce_no": "AAW261", "sponsor_name": "UOB Kay Hian (Hong Kong) Limited 大華繼顯(香港)有限公司", "start_date": "2018-06-05", "principal": "CHOW Yiu Keung"}, {"ce_no": "AAW261", "sponsor_name": "UOB Kay Hian (Hong Kong) Limited 大華繼顯(香港)有限公司", "start_date": "2018-06-05", "principal": "HSU Duff Karman"}, {"ce_no": "AAW261", "sponsor_name": "UOB Kay Hian (Hong Kong) Limited 大華繼顯(香港)有限公司", "start_date": "2018-06-05", "principal": "LEE Chun Ki"}, {"ce_no": "BJA907", "sponsor_name": "uSmart Securities Limited 盈立證券有限公司", "start_date": "2025-11-28", "principal": "LAM Chi Kan"}, {"ce_no": "BJA907", "sponsor_name": "uSmart Securities Limited 盈立證券有限公司", "start_date": "2025-11-28", "principal": "MAN Yiu Kwong, Nick"}, {"ce_no": "AME341", "sponsor_name": "VBG Capital Limited 建泉融資有限公司", "start_date": "2013-09-19", "principal": "CHAN Hiu Shan"}, {"ce_no": "AME341", "sponsor_name": "VBG Capital Limited 建泉融資有限公司", "start_date": "2013-09-19", "principal": "HUI Ringo Wing Kun"}, {"ce_no": "AME341", "sponsor_name": "VBG Capital Limited 建泉融資有限公司", "start_date": "2013-09-19", "principal": "SING Ruoh Chi"}, {"ce_no": "ATY279", "sponsor_name": "Vinco Financial Limited 榮高金融有限公司", "start_date": "2022-04-14", "principal": "CHUNG Ho Yan"}, {"ce_no": "ATY279", "sponsor_name": "Vinco Financial Limited 榮高金融有限公司", "start_date": "2022-04-14", "principal": "LAM Yick Hing"}, {"ce_no": "BJP847", "sponsor_name": "Wilson International Capital Limited 滙生國際資本有限公司", "start_date": "2020-07-24", "principal": "HUANG Dennis Chong"}, {"ce_no": "BJP847", "sponsor_name": "Wilson International Capital Limited 滙生國際資本有限公司", "start_date": "2020-07-24", "principal": "WONG Ho Yan"}, {"ce_no": "BMV026", "sponsor_name": "WRise Capital Limited 昇世資本有限公司", "start_date": "2018-08-09", "principal": "AU-YEUNG Yan Lun"}, {"ce_no": "BMV026", "sponsor_name": "WRise Capital Limited 昇世資本有限公司", "start_date": "2018-08-09", "principal": "LEE Tseng Wing"}, {"ce_no": "BOA034", "sponsor_name": "Yue Xiu Capital Limited 越秀融資有限公司", "start_date": "2019-04-04", "principal": "LO Wing Shing, Steven"}, {"ce_no": "BOA034", "sponsor_name": "Yue Xiu Capital Limited 越秀融資有限公司", "start_date": "2019-04-04", "principal": "TANG Chin Kit"}, {"ce_no": "BRH906", "sponsor_name": "Zero2IPO Capital Limited 清科資本有限公司", "start_date": "2021-11-03", "principal": "CHAN King Lun"}, {"ce_no": "BRH906", "sponsor_name": "Zero2IPO Capital Limited 清科資本有限公司", "start_date": "2021-11-03", "principal": "JIANG Jun"}, {"ce_no": "BBY334", "sponsor_name": "Zhongtai International Capital Limited 中泰國際融資有限公司", "start_date": "2014-01-07", "principal": "LEE Ka Wing"}, {"ce_no": "BBY334", "sponsor_name": "Zhongtai International Capital Limited 中泰國際融資有限公司", "start_date": "2014-01-07", "principal": "WONG Shing Hang"}, {"ce_no": "BBY334", "sponsor_name": "Zhongtai International Capital Limited 中泰國際融資有限公司", "start_date": "2014-01-07", "principal": "YING Yan Kei"}, {"ce_no": "AIO499", "sponsor_name": "Zijing Capital Limited 紫荊融資有限公司", "start_date": "2007-01-01", "principal": "KAN Pui Kei"}, {"ce_no": "AIO499", "sponsor_name": "Zijing Capital Limited 紫荊融資有限公司", "start_date": "2007-01-01", "principal": "LEUNG Kin Cheong, Laurent"}, {"ce_no": "AIO499", "sponsor_name": "Zijing Capital Limited 紫荊融資有限公司", "start_date": "2007-01-01", "principal": "LU Ting Pong, Johnny"}, {"ce_no": "AIO499", "sponsor_name": "Zijing Capital Limited 紫荊融資有限公司", "start_date": "2007-01-01", "principal": "总数"}];
 const byYearData = [{"year": 2007, "count": 29}, {"year": 2008, "count": 2}, {"year": 2010, "count": 3}, {"year": 2011, "count": 4}, {"year": 2012, "count": 7}, {"year": 2013, "count": 6}, {"year": 2014, "count": 4}, {"year": 2015, "count": 5}, {"year": 2016, "count": 6}, {"year": 2017, "count": 6}, {"year": 2018, "count": 8}, {"year": 2019, "count": 9}, {"year": 2020, "count": 6}, {"year": 2021, "count": 7}, {"year": 2022, "count": 4}, {"year": 2023, "count": 3}, {"year": 2024, "count": 5}, {"year": 2025, "count": 6}];
 const byPrincipalData = [{"principals": "1", "sponsors": 2}, {"principals": "2", "sponsors": 57}, {"principals": "3", "sponsors": 22}, {"principals": "4", "sponsors": 13}, {"principals": "5", "sponsors": 10}, {"principals": "6", "sponsors": 1}, {"principals": "7", "sponsors": 5}, {"principals": "8", "sponsors": 2}, {"principals": "9", "sponsors": 1}, {"principals": "10", "sponsors": 1}, {"principals": "11", "sponsors": 2}, {"principals": "12", "sponsors": 1}, {"principals": "15", "sponsors": 1}, {"principals": "19", "sponsors": 1}, {"principals": "21", "sponsors": 1}];
 const topSponsors = [{"ce_no": "AAK249", "sponsor_name": "CITIC Securities (Hong Kong) Limited 中信證券(香港)有限公司", "count": 21}, {"ce_no": "AEN894", "sponsor_name": "China International Capital Corporation Hong Kong Securities Limited 中國國際金融香港證券有限公司", "count": 19}, {"ce_no": "AOK809", "sponsor_name": "Huatai Financial Holdings (Hong Kong) Limited 華泰金融控股(香港)有限公司", "count": 15}, {"ce_no": "ADQ859", "sponsor_name": "Haitong International Capital Limited 海通國際資本有限公司", "count": 12}, {"ce_no": "ACC536", "sponsor_name": "Goldman Sachs (Asia) L.L.C. 高盛(亞洲)有限責任公司", "count": 11}, {"ce_no": "AAD291", "sponsor_name": "Morgan Stanley Asia Limited 摩根士丹利亞洲有限公司", "count": 11}, {"ce_no": "BIN466", "sponsor_name": "UBS Securities Hong Kong Limited", "count": 10}, {"ce_no": "AAB026", "sponsor_name": "J.P. Morgan Securities (Far East) Limited", "count": 9}, {"ce_no": "ACX287", "sponsor_name": "HSBC Corporate Finance (Hong Kong) Limited", "count": 8}, {"ce_no": "BDT371", "sponsor_name": "Innovax Capital Limited 創陞融資有限公司", "count": 8}];
 
-$(document).ready(function() {
-  const table = $('#dataTable').DataTable({
+/* ===== Language (bilingual UI) ===== */
+const I18N = {
+  en: {
+    brandTitle: "SFC Sponsor Dashboard",
+    brandSub: "Public register snapshot • interactive view",
+    pillText: "Bilingual • 可切换语言",
+    langBtn: "中文 / EN",
+    downloadBtn: "Download CSV",
+    pageTitle: "SFC Sponsor Register • Overview",
+    pageSub: "An easy-to-read snapshot of sponsors and responsible principals based on the SFC public register.",
+    m1t: "Total sponsors",
+    m1n: "Unique count by CE number (deduplicated).",
+    m2t: "Total principals",
+    m2n: "Number of sponsor principals in the snapshot.",
+    m3t: "Avg / median principals",
+    m3n: "Per sponsor, based on principal headcount.",
+    m5t: "Earliest start date",
+    m5n: "First observed start date.",
+    m6t: "Latest start date",
+    m6n: "Most recent start date in this snapshot.",
+    m7t: "How to use",
+    m7n: "Use the search box <span class='kbd'>Search</span> above the table; click column headers to sort.",
+    secCharts: "Charts",
+    secChartsSub: "Quick distribution views to help you understand the landscape at a glance.",
+    methodTitle: "Methodology / 方法说明",
+    methodBody: "<p style='margin:0 0 8px; color:var(--muted)'><b>Counting rule:</b> “Total sponsors” is deduplicated by CE number. “Total principals” counts each listed principal entry in the snapshot.</p><p style='margin:0; color:var(--muted)'><b>Source:</b> SFC Public Register (search by Business Activity). This page presents a snapshot for convenience only.</p>",
+    secNotes: "Notes",
+    secNotesSub: "This is a static dashboard. If you update the underlying data, re-export the HTML to refresh charts and tables.",
+    c1: "Sponsors by start year",
+    c2: "Distribution: principals per sponsor",
+    c3: "Top sponsors by principal count",
+    secTable: "Detailed table",
+    secTableSub: "Search by sponsor name, CE number, principal name, or start date.",
+    th1: "CE No",
+    th2: "Sponsor name",
+    th3: "Start date",
+    th4: "Principal",
+    dtSearch: "Search",
+    dtLength: "Show _MENU_ entries",
+    dtInfo: "Showing _START_ to _END_ of _TOTAL_ entries",
+    dtZero: "No matching records found",
+    footer: "Data extracted from SFC sponsor register snapshot. For reference only. Updated: 2026-02-01."
+  },
+  zh: {
+    brandTitle: "香港证监会保荐人名册 Dashboard",
+    brandSub: "来源：SFC 公共登记册（快照）• 可检索/可排序",
+    pillText: "中英双语 • Bilingual",
+    langBtn: "中文 / EN",
+    downloadBtn: "下载 CSV",
+    pageTitle: "SFC 保荐人名册 • 概览",
+    pageSub: "基于香港证监会（SFC）公共登记册信息整理的可视化快照，便于快速检索与阅读。",
+    m1t: "保荐人总数",
+    m1n: "按 CE 编号去重后的数量。",
+    m2t: "主要人员总数",
+    m2n: "快照中列示的全部保荐人主要人员条目数。",
+    m3t: "平均 / 中位 主要人员数",
+    m3n: "按每家保荐人对应主要人员数量计算。",
+    m5t: "最早生效日期",
+    m5n: "快照中观察到的最早开始日期。",
+    m6t: "最新生效日期",
+    m6n: "快照中观察到的最近开始日期。",
+    m7t: "使用方法",
+    m7n: "在表格上方使用 <span class='kbd'>搜索</span>；点击列标题可排序。",
+    secCharts: "图表",
+    secChartsSub: "用更直观的方式快速理解整体分布。",
+    methodTitle: "方法说明 / Methodology",
+    methodBody: "<p style='margin:0 0 8px; color:var(--muted)'><b>统计口径：</b>“保荐人总数”按 CE 编号去重；“主要人员总数”为快照中列示的主要人员条目数。</p><p style='margin:0; color:var(--muted)'><b>数据来源：</b>SFC Public Register（按业务活动检索）。本页面仅作信息整理与展示之用。</p>",
+    secNotes: "备注",
+    secNotesSub: "本页面为静态 Dashboard。如更新底层数据，请重新导出 HTML 以刷新图表与表格。",
+    c1: "按生效年份统计的保荐人数量",
+    c2: "每家保荐人的主要人员数量分布",
+    c3: "主要人员数量 Top 保荐人",
+    secTable: "明细表",
+    secTableSub: "可按保荐人名称、CE 编号、主要人员姓名或生效日期检索。",
+    th1: "CE 编号",
+    th2: "保荐人名称",
+    th3: "生效日期",
+    th4: "主要人员",
+    dtSearch: "搜索",
+    dtLength: "每页显示 _MENU_ 条",
+    dtInfo: "显示第 _START_ 至 _END_ 条，共 _TOTAL_ 条",
+    dtZero: "未找到匹配记录",
+    footer: "数据来自 SFC 保荐人登记册快照，仅供参考。更新日期：2026-02-01。"
+  }
+};
+
+function applyLang(lang) {
+  const t = I18N[lang];
+  const ids = ["brandTitle","brandSub","pillText","downloadBtn","pageTitle","pageSub","m1t","m1n","m2t","m2n","m3t","m3n","m5t","m5n","m6t","m6n","m7t","m7n","secCharts","secChartsSub","methodTitle","methodBody","secNotes","secNotesSub","c1","c2","c3","secTable","secTableSub","th1","th2","th3","th4","footer"];
+  for (const k of ids) {
+    const el = document.getElementById(k);
+    if (!el) continue;
+    if (k === "methodBody" || k === "m7n") el.innerHTML = t[k];
+    else el.textContent = t[k].replace("{today}","2026-02-01");
+  }
+  // DataTables localization (re-init)
+  if ($.fn.dataTable.isDataTable('#dataTable')) {
+    $('#dataTable').DataTable().destroy();
+  }
+  initTable(lang);
+  // Chart labels
+  yearChart.options.plugins.title.text = (lang === 'zh') ? "按生效年份统计的保荐人数量" : "Sponsors by start year";
+  principalChart.options.plugins.title.text = (lang === 'zh') ? "每家保荐人的主要人员数量分布" : "Distribution: principals per sponsor";
+  topSponsorChart.options.plugins.title.text = (lang === 'zh') ? "主要人员数量 Top 保荐人" : "Top sponsors by principal count";
+  yearChart.update(); principalChart.update(); topSponsorChart.update();
+  localStorage.setItem("lang", lang);
+}
+
+function initTable(lang) {
+  const t = I18N[lang];
+  $('#dataTable').DataTable({
     data: rowsData,
     columns: [
       { data: 'ce_no' },
@@ -97,74 +376,116 @@ $(document).ready(function() {
       { data: 'start_date' },
       { data: 'principal' }
     ],
-    pageLength: 25
+    pageLength: 25,
+    order: [[2,'desc']],
+    language: {
+      search: t.dtSearch + ":",
+      lengthMenu: t.dtLength,
+      info: t.dtInfo,
+      zeroRecords: t.dtZero
+    }
   });
+}
+
+function toCSV(data) {
+  const header = ["ce_no","sponsor_name","start_date","principal"];
+  const esc = (v) => {
+    const s = (v ?? "").toString().replaceAll('"','""');
+    return /[",\n]/.test(s) ? `"${s}"` : s;
+  };
+  const lines = [header.join(",")];
+  for (const r of data) {
+    lines.push(header.map(k => esc(r[k])).join(","));
+  }
+  return lines.join("\n");
+}
+
+document.getElementById('downloadBtn').addEventListener('click', () => {
+  const csv = toCSV(rowsData);
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = "sfc_sponsor_data.csv";
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
 });
 
-// Chart for year distribution
-const ctx1 = document.getElementById('yearChart').getContext('2d');
-const yearLabels = byYearData.map(item => item.year);
-const yearCounts = byYearData.map(item => item.count);
-new Chart(ctx1, {
-    type: 'bar',
-    data: {
-        labels: yearLabels,
-        datasets: [{
-            label: 'Sponsors by Start Year',
-            data: yearCounts,
-        }]
-    },
-    options: {
-        plugins: {legend: { display: false } },
-        scales: {
-            x: { grid: { color: 'rgba(255,255,255,0.1)' }, ticks: { color: '#ccc' } },
-            y: { grid: { color: 'rgba(255,255,255,0.1)' }, ticks: { color: '#ccc' } }
-        },
-    }
+document.getElementById('langBtn').addEventListener('click', () => {
+  const current = localStorage.getItem("lang") || "en";
+  applyLang(current === "en" ? "zh" : "en");
 });
-// Chart for principal count distribution
-const ctx2 = document.getElementById('principalChart').getContext('2d');
-const principalLabels = byPrincipalData.map(item => item.principals);
-const principalCounts = byPrincipalData.map(item => item.sponsors);
-new Chart(ctx2, {
-    type: 'bar',
-    data: {
-        labels: principalLabels,
-        datasets: [{
-            label: 'Number of Sponsors',
-            data: principalCounts,
-        }]
+
+/* ===== Charts ===== */
+Chart.defaults.color = "#D6DEFF";
+Chart.defaults.font.family = 'Inter, "Noto Sans SC", system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial, sans-serif';
+
+const yearCtx = document.getElementById('yearChart').getContext('2d');
+const yearChart = new Chart(yearCtx, {
+  type: 'bar',
+  data: {
+    labels: byYearData.map(d => d.year),
+    datasets: [{ label: 'Count', data: byYearData.map(d => d.count) }]
+  },
+  options: {
+    plugins: {
+      legend: { display:false },
+      title: { display:true, text:"Sponsors by start year", padding: {top:8,bottom:8} }
     },
-    options: {
-        plugins: {legend: { display: false } },
-        scales: {
-            x: { grid: { color: 'rgba(255,255,255,0.1)' }, ticks: { color: '#ccc' } },
-            y: { grid: { color: 'rgba(255,255,255,0.1)' }, ticks: { color: '#ccc' } }
-        },
+    scales: {
+      x: { grid: { color:'rgba(255,255,255,0.08)' } },
+      y: { grid: { color:'rgba(255,255,255,0.08)' } }
     }
+  }
 });
-// Chart for top sponsors
-const ctx3 = document.getElementById('topSponsorChart').getContext('2d');
-const topLabels = topSponsors.map(item => item.sponsor_name + ' (' + item.ce_no + ')');
-const topCounts = topSponsors.map(item => item.count);
-new Chart(ctx3, {
-    type: 'bar',
-    data: {
-        labels: topLabels,
-        datasets: [{
-            label: 'Principal Count',
-            data: topCounts,
-        }]
+
+const principalCtx = document.getElementById('principalChart').getContext('2d');
+const principalChart = new Chart(principalCtx, {
+  type: 'bar',
+  data: {
+    labels: byPrincipalData.map(d => d.principals),
+    datasets: [{ label: 'Sponsors', data: byPrincipalData.map(d => d.sponsors) }]
+  },
+  options: {
+    plugins: {
+      legend: { display:false },
+      title: { display:true, text:"Distribution: principals per sponsor", padding: {top:8,bottom:8} }
     },
-    options: {
-        indexAxis: 'y',
-        plugins: {legend: { display: false } },
-        scales: {
-            x: { grid: { color: 'rgba(255,255,255,0.1)' }, ticks: { color: '#ccc' } },
-            y: { grid: { color: 'rgba(255,255,255,0.1)' }, ticks: { color: '#ccc' } }
-        },
+    scales: {
+      x: { grid: { color:'rgba(255,255,255,0.08)' } },
+      y: { grid: { color:'rgba(255,255,255,0.08)' } }
     }
+  }
 });
+
+const topCtx = document.getElementById('topSponsorChart').getContext('2d');
+const topSponsorChart = new Chart(topCtx, {
+  type: 'bar',
+  data: {
+    labels: topSponsors.map(d => d.sponsor_name + " (" + d.ce_no + ")"),
+    datasets: [{ label:'Principals', data: topSponsors.map(d => d.count) }]
+  },
+  options: {
+    indexAxis: 'y',
+    plugins: {
+      legend: { display:false },
+      title: { display:true, text:"Top sponsors by principal count", padding: {top:8,bottom:8} }
+    },
+    scales: {
+      x: { grid: { color:'rgba(255,255,255,0.08)' } },
+      y: { grid: { color:'rgba(255,255,255,0.08)' } }
+    }
+  }
+});
+
+/* ===== Init ===== */
+(function init() {
+  const lang = localStorage.getItem("lang") || "en";
+  initTable(lang);
+  applyLang(lang);
+})();
 </script>
 </body>
 </html>
