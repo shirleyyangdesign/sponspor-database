@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PolyMarket Dashboard | 预测市场数据</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+:root {
+  --bg0:#070B14;
+  --bg1:#0B1220;
+  --card:#0F1B33;
+  --card2:#0C1730;
+  --border:#223158;
+  --text:#EAF0FF;
+  --muted:rgba(234,240,255,.72);
+  --muted2:rgba(234,240,255,.55);
+  --accent:#8AB4FF;
+  --accent2:#9AE6B4;
+  --warn:#FBD38D;
+  --poly:#6366f1;
+  --poly2:#a78bfa;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body {
+  margin:0;
+  font-family: Inter, "Noto Sans SC", system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial, sans-serif;
+  background: radial-gradient(1200px 700px at 20% -10%, rgba(99,102,241,.18), transparent 60%),
+              radial-gradient(900px 600px at 90% 10%, rgba(167,139,250,.14), transparent 55%),
+              linear-gradient(180deg, var(--bg0), var(--bg1));
+  color: var(--text);
+}
+a{color:var(--accent); text-decoration:none}
+a:hover{text-decoration:underline}
+.container{max-width:1200px; margin:0 auto; padding:28px 18px 56px}
+.topbar{
+  position:sticky; top:0; z-index:50;
+  backdrop-filter: blur(10px);
+  background: rgba(7,11,20,.55);
+  border-bottom:1px solid rgba(34,49,88,.35);
+}
+.topbar-inner{max-width:1200px; margin:0 auto; padding:14px 18px; display:flex; align-items:center; gap:12px; justify-content:space-between}
+.brand{display:flex; flex-direction:column; gap:2px}
+.brand .h{font-size:16px; font-weight:700; letter-spacing:.2px}
+.brand .s{font-size:12px; color:var(--muted2)}
+.actions{display:flex; gap:10px; align-items:center}
+.btn{
+  border:1px solid rgba(34,49,88,.75);
+  background: rgba(15,27,51,.85);
+  color:var(--text);
+  padding:9px 12px;
+  border-radius:10px;
+  cursor:pointer;
+  font-size:13px;
+  font-weight:600;
+}
+.btn:hover{border-color:rgba(138,180,255,.75)}
+.pill{
+  font-size:12px; color:var(--muted);
+  border:1px solid rgba(34,49,88,.55);
+  background: rgba(15,27,51,.55);
+  padding:6px 10px; border-radius:999px;
+}
+.hero{padding:22px 0 10px}
+.h1{font-size:32px; line-height:1.15; margin:0 0 10px; letter-spacing:.2px}
+.sub{color:var(--muted); max-width:920px; line-height:1.6; margin:0}
+.grid{display:grid; gap:14px}
+@media (min-width: 860px) {
+  .grid-5{grid-template-columns:repeat(5, 1fr)}
+  .grid-2{grid-template-columns:1.3fr .7fr}
+  .span1{grid-column:span 1}
+}
+.card{
+  background: linear-gradient(180deg, rgba(15,27,51,.92), rgba(12,23,48,.92));
+  border:1px solid rgba(34,49,88,.65);
+  border-radius:16px;
+  padding:14px 14px;
+  box-shadow: 0 16px 60px rgba(0,0,0,.35);
+}
+.metric-title{font-size:12px; color:var(--muted2); margin-bottom:6px}
+.metric-value{font-size:24px; font-weight:800; letter-spacing:.2px}
+.metric-note{margin-top:6px; font-size:12px; color:var(--muted2); line-height:1.45}
+.section{margin-top:18px}
+.section h2{font-size:16px; margin:0 0 10px}
+.hr{border:none; border-top:1px solid rgba(34,49,88,.55); margin:10px 0}
+.canvas canvas{max-height:280px}
+.table-wrap{overflow-x:auto}
+.price-yes{color:var(--accent2); font-weight:600}
+.price-no{color:var(--warn); font-weight:600}
+.badge{
+  display:inline-block;
+  padding:2px 7px; border-radius:999px; font-size:11px; font-weight:600;
+}
+.badge-active{background:rgba(154,230,180,.15); color:var(--accent2); border:1px solid rgba(154,230,180,.3)}
+.badge-closed{background:rgba(251,211,141,.12); color:var(--warn); border:1px solid rgba(251,211,141,.25)}
+.error-box{
+  background: rgba(239,68,68,.1);
+  border:1px solid rgba(239,68,68,.3);
+  border-radius:12px;
+  padding:20px;
+  margin:20px 0;
+  color:#fca5a5;
+  line-height:1.7;
+}
+.error-box code{
+  display:block;
+  background:rgba(0,0,0,.35);
+  padding:10px 14px;
+  border-radius:8px;
+  margin-top:10px;
+  font-size:13px;
+  color:#e2e8f0;
+}
+/* DataTables theme */
+.dataTables_wrapper{color:var(--text)}
+.dataTables_wrapper .dataTables_filter input,
+.dataTables_wrapper .dataTables_length select {
+  background: rgba(15,27,51,.85); color:var(--text);
+  border:1px solid rgba(34,49,88,.65); border-radius:8px; padding:6px 10px;
+}
+.dataTables_wrapper .dataTables_paginate .paginate_button {
+  color:var(--muted) !important; border-radius:6px !important;
+}
+.dataTables_wrapper .dataTables_paginate .paginate_button.current {
+  background: rgba(99,102,241,.25) !important; color:var(--text) !important;
+  border:1px solid rgba(99,102,241,.4) !important;
+}
+table.dataTable tbody tr{background-color: transparent !important}
+table.dataTable tbody tr:nth-child(even){background-color: rgba(15,25,48,.55) !important}
+table.dataTable thead th{background-color: rgba(15,27,51,.92) !important; color:var(--text) !important; border-bottom:1px solid rgba(34,49,88,.65) !important}
+table.dataTable.no-footer{border-bottom:1px solid rgba(34,49,88,.65) !important}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <div class="h">PolyMarket Dashboard</div>
+      <div class="s">预测市场数据浏览器</div>
+    </div>
+    <div class="actions">
+      <span class="pill" id="tsLabel">—</span>
+      <button class="btn" id="downloadBtn">Export CSV</button>
+      <a href="index.html" class="btn" style="text-decoration:none">SFC Dashboard</a>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+  <div class="hero">
+    <h1 class="h1">PolyMarket — Active Markets</h1>
+    <p class="sub">
+      Data loaded from <code>polymarket_markets.json</code> (generated by <code>download_polymarket.py</code>).
+      Run the script locally to refresh: <code>python3 download_polymarket.py</code>
+    </p>
+  </div>
+
+  <div id="errorBox" class="error-box" style="display:none">
+    <b>Could not load polymarket_markets.json.</b><br>
+    Run the download script first, then open this page from the same directory:
+    <code>python3 download_polymarket.py
+# then open polymarket.html in your browser</code>
+    Make sure <code>polymarket_markets.json</code> is in the same folder as this HTML file.
+  </div>
+
+  <div id="mainContent" style="display:none">
+    <div class="section grid grid-5" style="gap:14px; margin-top:14px">
+      <div class="card">
+        <div class="metric-title">Total markets</div>
+        <div class="metric-value" id="mTotalMarkets">—</div>
+        <div class="metric-note">Active markets in snapshot</div>
+      </div>
+      <div class="card">
+        <div class="metric-title">Total volume</div>
+        <div class="metric-value" id="mTotalVolume">—</div>
+        <div class="metric-note">Aggregate trading volume (USD)</div>
+      </div>
+      <div class="card">
+        <div class="metric-title">Total liquidity</div>
+        <div class="metric-value" id="mTotalLiq">—</div>
+        <div class="metric-note">Sum of liquidity across markets</div>
+      </div>
+      <div class="card">
+        <div class="metric-title">Avg YES price</div>
+        <div class="metric-value price-yes" id="mAvgYes">—</div>
+        <div class="metric-note">Mean YES probability (binary markets)</div>
+      </div>
+      <div class="card">
+        <div class="metric-title">Top category</div>
+        <div class="metric-value" id="mTopCat" style="font-size:16px; padding-top:4px">—</div>
+        <div class="metric-note">By market count</div>
+      </div>
+    </div>
+
+    <div class="section grid grid-2" style="gap:14px">
+      <div class="card canvas">
+        <h2>Markets by category</h2>
+        <canvas id="catChart"></canvas>
+      </div>
+      <div class="card canvas">
+        <h2>YES price distribution</h2>
+        <canvas id="priceChart"></canvas>
+      </div>
+    </div>
+
+    <div class="section card table-wrap" style="margin-top:14px">
+      <h2>All markets</h2>
+      <p style="color:var(--muted); margin:0 0 10px">Click column headers to sort. Use search box to filter.</p>
+      <div class="hr"></div>
+      <table id="dataTable" class="display" style="width:100%">
+        <thead>
+          <tr>
+            <th>Question</th>
+            <th>Category</th>
+            <th>YES</th>
+            <th>NO</th>
+            <th>Volume (USD)</th>
+            <th>Liquidity</th>
+            <th>Closes</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+Chart.defaults.color = "#D6DEFF";
+Chart.defaults.font.family = 'Inter, "Noto Sans SC", system-ui';
+
+const fmt = (n) => {
+  if (n == null || n === "") return "—";
+  const num = parseFloat(n);
+  if (isNaN(num)) return "—";
+  if (num >= 1e9) return "$" + (num / 1e9).toFixed(2) + "B";
+  if (num >= 1e6) return "$" + (num / 1e6).toFixed(2) + "M";
+  if (num >= 1e3) return "$" + (num / 1e3).toFixed(1) + "K";
+  return "$" + num.toFixed(2);
+};
+
+const fmtPct = (v) => v != null && v !== "" ? (parseFloat(v) * 100).toFixed(1) + "%" : "—";
+
+const fmtDate = (s) => {
+  if (!s) return "—";
+  try { return new Date(s).toISOString().split("T")[0]; } catch { return s; }
+};
+
+function buildTable(markets) {
+  const tbody = document.getElementById("tableBody");
+  tbody.innerHTML = "";
+  markets.forEach(m => {
+    const tr = document.createElement("tr");
+    const slug = m.slug || "";
+    const link = slug
+      ? `<a href="https://polymarket.com/event/${slug}" target="_blank" rel="noopener">${m.question || "—"}</a>`
+      : (m.question || "—");
+    const yesRaw = m.yes_price != null ? parseFloat(m.yes_price) : null;
+    const noRaw  = m.no_price  != null ? parseFloat(m.no_price)  : null;
+    const badge = m.active ? '<span class="badge badge-active">Active</span>' : '<span class="badge badge-closed">Closed</span>';
+    tr.innerHTML = `
+      <td style="max-width:360px; white-space:normal">${link}</td>
+      <td>${m.category || "—"}</td>
+      <td class="price-yes">${yesRaw != null ? fmtPct(yesRaw) : "—"}</td>
+      <td class="price-no">${noRaw  != null ? fmtPct(noRaw)  : "—"}</td>
+      <td>${fmt(m.volume)}</td>
+      <td>${fmt(m.liquidity)}</td>
+      <td>${fmtDate(m.end_date_iso)}</td>
+      <td>${badge}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+function buildCharts(markets) {
+  // Category chart
+  const catCount = {};
+  markets.forEach(m => {
+    const c = m.category || "Other";
+    catCount[c] = (catCount[c] || 0) + 1;
+  });
+  const sorted = Object.entries(catCount).sort((a,b) => b[1] - a[1]).slice(0, 12);
+  const catLabels = sorted.map(e => e[0]);
+  const catValues = sorted.map(e => e[1]);
+
+  new Chart(document.getElementById("catChart").getContext("2d"), {
+    type: "bar",
+    data: {
+      labels: catLabels,
+      datasets: [{ label:"Markets", data: catValues,
+        backgroundColor: "rgba(99,102,241,.55)", borderColor: "rgba(167,139,250,.8)", borderWidth:1 }]
+    },
+    options: {
+      indexAxis: "y",
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { grid: { color:"rgba(255,255,255,0.08)" } },
+        y: { grid: { color:"rgba(255,255,255,0.08)" } }
+      }
+    }
+  });
+
+  // YES price histogram
+  const bins = Array(10).fill(0);
+  const binLabels = ["0-10%","10-20%","20-30%","30-40%","40-50%","50-60%","60-70%","70-80%","80-90%","90-100%"];
+  markets.forEach(m => {
+    const p = m.yes_price != null ? parseFloat(m.yes_price) : null;
+    if (p != null && !isNaN(p)) {
+      const idx = Math.min(Math.floor(p * 10), 9);
+      bins[idx]++;
+    }
+  });
+  new Chart(document.getElementById("priceChart").getContext("2d"), {
+    type: "bar",
+    data: {
+      labels: binLabels,
+      datasets: [{ label:"Markets", data: bins,
+        backgroundColor: "rgba(154,230,180,.45)", borderColor: "rgba(154,230,180,.8)", borderWidth:1 }]
+    },
+    options: {
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { grid: { color:"rgba(255,255,255,0.08)" } },
+        y: { grid: { color:"rgba(255,255,255,0.08)" } }
+      }
+    }
+  });
+}
+
+function buildMetrics(markets, downloadedAt) {
+  document.getElementById("mTotalMarkets").textContent = markets.length.toLocaleString();
+
+  const vols = markets.map(m => parseFloat(m.volume)).filter(v => !isNaN(v));
+  const liqs = markets.map(m => parseFloat(m.liquidity)).filter(v => !isNaN(v));
+  const yeses = markets.map(m => m.yes_price != null ? parseFloat(m.yes_price) : null).filter(v => v != null);
+
+  document.getElementById("mTotalVolume").textContent = fmt(vols.reduce((a,b)=>a+b,0));
+  document.getElementById("mTotalLiq").textContent = fmt(liqs.reduce((a,b)=>a+b,0));
+  document.getElementById("mAvgYes").textContent = yeses.length
+    ? fmtPct(yeses.reduce((a,b)=>a+b,0) / yeses.length)
+    : "—";
+
+  const catCount = {};
+  markets.forEach(m => {
+    const c = m.category || "Other";
+    catCount[c] = (catCount[c] || 0) + 1;
+  });
+  const topCat = Object.entries(catCount).sort((a,b)=>b[1]-a[1])[0];
+  document.getElementById("mTopCat").textContent = topCat ? topCat[0] : "—";
+
+  if (downloadedAt) {
+    document.getElementById("tsLabel").textContent = "Downloaded " + fmtDate(downloadedAt);
+  }
+}
+
+function initTable(markets) {
+  buildTable(markets);
+  $("#dataTable").DataTable({
+    pageLength: 25,
+    order: [[4, "desc"]],
+    columnDefs: [
+      { orderable: false, targets: [7] }
+    ]
+  });
+}
+
+function exportCSV(markets) {
+  const fields = ["question","category","yes_price","no_price","volume","liquidity","end_date_iso","active"];
+  const esc = v => { const s = (v ?? "").toString().replaceAll('"','""'); return /[",\n]/.test(s) ? `"${s}"` : s; };
+  const lines = [fields.join(",")];
+  markets.forEach(m => lines.push(fields.map(f => esc(m[f])).join(",")));
+  const blob = new Blob([lines.join("\n")], { type:"text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = "polymarket_markets.csv";
+  document.body.appendChild(a); a.click();
+  document.body.removeChild(a); URL.revokeObjectURL(url);
+}
+
+// Main: load JSON file
+fetch("polymarket_markets.json")
+  .then(r => {
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    return r.json();
+  })
+  .then(data => {
+    const markets = data.markets || data;
+    document.getElementById("mainContent").style.display = "";
+    buildMetrics(markets, data.downloaded_at);
+    buildCharts(markets);
+    initTable(markets);
+    document.getElementById("downloadBtn").addEventListener("click", () => exportCSV(markets));
+  })
+  .catch(err => {
+    console.error(err);
+    document.getElementById("errorBox").style.display = "";
+    document.getElementById("downloadBtn").style.display = "none";
+  });
+</script>
+</body>
+</html>
